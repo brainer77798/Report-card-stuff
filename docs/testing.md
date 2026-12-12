@@ -26,7 +26,7 @@ npm run test:e2e       # Playwright; no specs exist yet
 | `validation-auth.test.ts`    | Sign-up and auth schemas (six-digit codes, password strength and rules, reset and change rules, email change), the safe-redirect check, the role permission matrix and navigation, and database error messages                                                                                                             |
 | `exports-and-format.test.ts` | CSV escaping and formula neutralisation, CSV parse round-trip, XLSX and PDF output, byte formatting, safe storage file names                                                                                                                                                                                               |
 
-Total in the last run: **84 tests, all passed**.
+Total in the last run: **87 tests, all passed** across six files. The newest file, `proxy-paths.test.ts`, checks which paths are reachable without a session.
 
 Server-only modules are imported in tests through an alias to `tests/stubs/server-only.ts`, which lets them load outside Next.js.
 

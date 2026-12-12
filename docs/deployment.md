@@ -1,12 +1,16 @@
 # Deployment
 
-Nothing has been deployed. Deployment needs the owner's authorization, a Supabase production project, and a Resend sending domain. The steps below have not been run.
+Nothing has been deployed. Deployment needs the owner's authorization, a Supabase production project, and a Resend sending domain. The hosting steps below were checked locally against a production build, but no hosting platform has been used.
+
+## Where to host this
+
+GradePilot is a Next.js application. It runs on any host that can run a Node.js process: Render, Railway, Fly.io, a VPS, or Vercel. It cannot run on Streamlit Community Cloud or any other Streamlit runtime, because those run only Python Streamlit apps. See [Streamlit](#streamlit) below.
 
 ## Requirements
 
 - Node.js 20.9 or newer (`engines` in `package.json`).
 - A Supabase project for production.
-- A host that runs `next start` or builds a Next.js app (any Node host, or a platform with native Next.js support). Hosting is not verified in this repository.
+- A host that runs a long-lived Node process (`npm run start`). Serverless-only hosts work, but the rate limiter and cron route need the secret key, as described below.
 
 ## 1. Create the Supabase project (owner)
 
@@ -45,18 +49,21 @@ Replace the address. This is the only way to create a platform admin; the applic
 
 ## 5. Set environment variables on the host
 
-| Variable                               | Value                                                                 |
-| -------------------------------------- | --------------------------------------------------------------------- |
-| `NEXT_PUBLIC_SUPABASE_URL`             | Production project URL                                                |
-| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Production publishable key                                            |
-| `NEXT_PUBLIC_SITE_URL`                 | Public origin, for example `https://gradepilot.yourdomain.example`    |
-| `SUPABASE_SECRET_KEY`                  | Production secret key (server only). Needed for shared rate limiting. |
-| `CRON_SECRET`                          | A random value of at least 32 characters (server only)                |
-| `NEXT_PUBLIC_TURNSTILE_SITE_KEY`       | Optional. Turnstile site key.                                         |
+| Variable                               | Value                                                                                   |
+| -------------------------------------- | --------------------------------------------------------------------------------------- |
+| `NEXT_PUBLIC_SUPABASE_URL`             | Production project URL. Needed at build time.                                           |
+| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Production publishable key. Needed at build time.                                       |
+| `NEXT_PUBLIC_SITE_URL`                 | Public origin, for example `https://gradepilot.yourdomain.example`                      |
+| `SUPABASE_SECRET_KEY`                  | Production secret key (server only). Needed for shared rate limiting.                   |
+| `CRON_SECRET`                          | A random value of at least 32 characters (server only)                                  |
+| `NEXT_SERVER_ACTIONS_ENCRYPTION_KEY`   | Required when more than one instance runs. The same value on every instance. See below. |
+| `NEXT_PUBLIC_TURNSTILE_SITE_KEY`       | Optional. Turnstile site key. Needed at build time.                                     |
 
-Set `NEXT_PUBLIC_*` variables **before the build**. They are compiled into the client bundle, and the Content-Security-Policy is generated from `NEXT_PUBLIC_SUPABASE_URL` at build time. A wrong value blocks Supabase requests in the browser.
+`NEXT_PUBLIC_*` variables are compiled into the client bundle, and the Content-Security-Policy is generated from `NEXT_PUBLIC_SUPABASE_URL` when the build runs. Set them in the **build** environment, not only at runtime. A wrong value blocks Supabase requests in the browser. After changing one, rebuild.
 
 Do not commit these values or store them in `.env` files in the repository. `.env*` files are ignored by git, except `.env.example`.
+
+**Multiple instances.** If you run several copies of the server (containers, a load balancer, rolling deploys), each copy must share the same `NEXT_SERVER_ACTIONS_ENCRYPTION_KEY`. Otherwise a form submitted to one copy fails on another with "Failed to find Server Action". Generate it once with `openssl rand -base64 32`. Next.js documents this requirement in its self-hosting guide.
 
 ## 6. Build and start
 
@@ -66,7 +73,13 @@ npm run build
 npm run start
 ```
 
-On a platform that builds for you, run the same build command and the same environment.
+`npm run start` reads the port from the `PORT` environment variable, which hosting platforms normally set, and listens on all network interfaces. Run the build with the production environment variables in place.
+
+On a platform that builds for you, use the same build and start commands with the same environment.
+
+### Health check
+
+Configure the platform's health check to request `GET /api/health`. It returns `200` with `{"status":"ok"}` and does not touch the database or any secret, so a database outage does not restart the web process. It is reachable without signing in.
 
 ## 7. Schedule the reminder job (owner)
 
@@ -81,13 +94,35 @@ A five-minute schedule is a reasonable starting point; a reminder can fire up to
 
 ## 8. Smoke test after deployment
 
-1. Open `/login`. The sign-in form appears.
-2. Open `/dashboard` while signed out. You are redirected to `/login`.
-3. Sign up with a real inbox, enter the code, and create a school.
-4. Check the security headers in the browser's network panel. `Content-Security-Policy` should include your Supabase origin.
-5. Call `GET /api/cron/reminders` without a token. It should be refused.
+1. `GET /api/health` returns `200`.
+2. Open `/login`. The sign-in form appears.
+3. Open `/dashboard` while signed out. You are redirected to `/login`.
+4. `POST /api/reports` while signed out returns `401` with a JSON body.
+5. Sign up with a real inbox, enter the code, and create a school.
+6. Check the security headers in the browser's network panel. `Content-Security-Policy` should include your Supabase origin.
+7. Call `GET /api/cron/reminders` without a token. It should be refused.
 
 Record the results in [BUILD_STATUS.md](../BUILD_STATUS.md).
+
+## What was checked locally
+
+On the development machine, `npm run build` succeeded and `PORT=3200 npm run start` served:
+
+- `GET /api/health`: `200`, `{"status":"ok"}`, `Cache-Control: no-store`
+- `GET /login`: `200`
+- `POST /api/reports` without a session: `401`
+- `GET /dashboard` without a session: `307` to `/login`
+
+That shows the production server starts and routes behave as designed. It does not show that any hosting platform works.
+
+## Streamlit
+
+Streamlit cannot host this application as it is written. The app is TypeScript and Next.js, and Streamlit Community Cloud runs only Python Streamlit apps from a GitHub repository. Nothing in this project is Python, and no Streamlit code exists.
+
+Two ways to include Streamlit are possible, and neither has been built:
+
+- **A separate Streamlit dashboard** that reads the same Supabase data, for example for analytics or reports. It would be a Python project with its own sign-in and row-level-security-aware queries, and it would be hosted on Streamlit Community Cloud. The main app would still run on a Node host.
+- **Rewriting the application in Python and Streamlit.** This discards most of the current code.
 
 ## Rollback
 
@@ -96,6 +131,6 @@ Record the results in [BUILD_STATUS.md](../BUILD_STATUS.md).
 
 ## Operational notes
 
-- Keep the secret key and CRON_SECRET out of logs.
+- Keep the secret key, `CRON_SECRET` and `NEXT_SERVER_ACTIONS_ENCRYPTION_KEY` out of logs.
 - Watch the cron job; a failing job means reminders stop.
 - Supabase backups and retention are set in the Supabase dashboard and are the owner's responsibility.

@@ -106,7 +106,7 @@ Run on 2026-12-12 in the project folder.
 | Type check                       | `npm run typecheck`                             | Passed                                                          |
 | Lint                             | `npm run lint`                                  | Passed: 0 errors, 0 warnings                                    |
 | Format                           | `npm run format:check`                          | Passed                                                          |
-| Unit tests                       | `npm run test:unit`                             | **84 passed**, 0 failed (5 files)                               |
+| Unit tests                       | `npm run test:unit`                             | **87 passed**, 0 failed (6 files)                               |
 | Database, RLS and workflow tests | `npm run test:db`                               | **71 passed**, 0 failed (3 files: RLS 37, workflows 32, seed 2) |
 | Migrations                       | `npm run db:check`                              | All migrations applied to in-memory Postgres; 30 public tables  |
 | Production build                 | `npm run build`                                 | Passed; 36 routes                                               |
@@ -182,7 +182,7 @@ Nothing below has been done, because each step needs an account or a decision on
 
 ## Tests executed, passed, failed
 
-- Executed: 84 unit tests and 71 database tests, plus the checks listed in Verification.
+- Executed: 87 unit tests and 71 database tests, plus the checks listed in Verification.
 - Passed: all of them in the final run.
 - Failed in the final run: none.
 - Not executed: end-to-end browser tests (none written), component tests (none written), any test against a live Supabase project or Resend.

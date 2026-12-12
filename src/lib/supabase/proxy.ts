@@ -14,7 +14,7 @@ const PUBLIC_PATHS = [
   '/privacy',
   '/terms',
 ];
-const PUBLIC_PREFIXES = ['/auth/', '/api/cron/', '/_next/', '/favicon'];
+const PUBLIC_PREFIXES = ['/auth/', '/api/cron/', '/api/health', '/_next/', '/favicon'];
 /** Pages a signed-in user has no reason to see. */
 const GUEST_ONLY = ['/login', '/signup', '/verify-email', '/forgot-password', '/verify-recovery'];
 
