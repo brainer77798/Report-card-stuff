@@ -1,0 +1,8 @@
+.next
+node_modules
+package-lock.json
+src/types/database.generated.ts
+supabase/migrations
+playwright-report
+test-results
+coverage

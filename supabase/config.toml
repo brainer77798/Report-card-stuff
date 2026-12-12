@@ -1,0 +1,89 @@
+# GradePilot — Supabase local development configuration.
+# The remote (hosted) project is configured in the dashboard; see docs/authentication.md and docs/email-setup.md
+# for the matching production settings (Confirm email ON, OTP length 6, OTP expiry 900s, custom SMTP via Resend).
+
+project_id = "gradepilot"
+
+[api]
+enabled = true
+port = 54321
+schemas = ["public", "graphql_public"]
+extra_search_path = ["public", "extensions"]
+max_rows = 1000
+
+[db]
+port = 54322
+shadow_port = 54320
+major_version = 17
+
+[db.migrations]
+enabled = true
+
+[db.seed]
+# Development data only. NEVER push seed.sql to a production project.
+enabled = true
+sql_paths = ["./seed.sql"]
+
+[studio]
+enabled = true
+port = 54323
+
+# Local email catcher: with no SMTP configured, every auth email (including the 6-digit codes) lands here.
+[inbucket]
+enabled = true
+port = 54324
+
+[storage]
+enabled = true
+file_size_limit = "50MiB"
+
+[auth]
+enabled = true
+site_url = "http://localhost:3000"
+additional_redirect_urls = ["http://localhost:3000/auth/callback"]
+jwt_expiry = 3600
+enable_refresh_token_rotation = true
+refresh_token_reuse_interval = 10
+enable_signup = true
+enable_anonymous_sign_ins = false
+enable_manual_linking = false
+minimum_password_length = 10
+password_requirements = "lower_upper_letters_digits"
+
+[auth.rate_limit]
+# Local defaults are strict (2 emails/hour); relax for development. Production limits are set in the dashboard.
+email_sent = 30
+sign_in_sign_ups = 60
+token_verifications = 60
+
+[auth.email]
+enable_signup = true
+double_confirm_changes = true     # "Secure email change": both old and new inboxes confirm an address change
+enable_confirmations = true       # REQUIRED: users must confirm their email before getting a session
+secure_password_change = false
+max_frequency = "60s"             # Supabase-side minimum gap between emails to the same user
+otp_length = 6
+otp_expiry = 900                  # 15 minutes — keep in sync with the wording in supabase/templates/*.html
+
+[auth.email.template.confirmation]
+subject = "Your GradePilot verification code"
+content_path = "./supabase/templates/confirmation.html"
+
+[auth.email.template.recovery]
+subject = "Your GradePilot password reset code"
+content_path = "./supabase/templates/recovery.html"
+
+[auth.email.template.email_change]
+subject = "Confirm your new GradePilot email address"
+content_path = "./supabase/templates/email_change.html"
+
+# Production SMTP (Resend) is configured in the Supabase dashboard, NOT here and NEVER in app code.
+# For local testing against Resend you may uncomment and supply the secret via an env var:
+# [auth.email.smtp]
+# enabled = true
+# host = "smtp.resend.com"
+# port = 465
+# user = "resend"
+# pass = "env(RESEND_API_KEY)"
+# admin_email = "no-reply@your-verified-domain.example"
+# sender_name = "GradePilot"

@@ -1,0 +1,17 @@
+node_modules
+.next
+out
+build
+coverage
+.env
+.env.*
+!.env.example
+*.tsbuildinfo
+next-env.d.ts
+playwright-report
+test-results
+.DS_Store
+supabase/.branches
+supabase/.temp
+.vercel
+.claude/settings.local.json
