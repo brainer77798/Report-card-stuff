@@ -6,3 +6,4 @@ supabase/migrations
 playwright-report
 test-results
 coverage
+.venv

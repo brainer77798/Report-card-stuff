@@ -30,5 +30,6 @@ export default defineConfig([
     'test-results/**',
     'src/types/database.generated.ts',
     'coverage/**',
+    '.venv/**',
   ]),
 ]);

@@ -1,0 +1,7 @@
+[server]
+# Streamlit Community Cloud and other hosts provide the port and address. Headless avoids the browser prompt on start.
+headless = true
+enableXsrfProtection = true
+
+[browser]
+gatherUsageStats = false

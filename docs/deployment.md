@@ -4,7 +4,7 @@ Nothing has been deployed. Deployment needs the owner's authorization, a Supabas
 
 ## Where to host this
 
-GradePilot is a Next.js application. It runs on any host that can run a Node.js process: Render, Railway, Fly.io, a VPS, or Vercel. It cannot run on Streamlit Community Cloud or any other Streamlit runtime, because those run only Python Streamlit apps. See [Streamlit](#streamlit) below.
+GradePilot is a Next.js application. It runs on any host that can run a Node.js process: Render, Railway, Fly.io, a VPS, or Vercel. It cannot run on Streamlit Community Cloud or any other Streamlit runtime, because those run only Python Streamlit apps. See [Streamlit dashboard](#streamlit-dashboard) below.
 
 ## Requirements
 
@@ -115,14 +115,55 @@ On the development machine, `npm run build` succeeded and `PORT=3200 npm run sta
 
 That shows the production server starts and routes behave as designed. It does not show that any hosting platform works.
 
-## Streamlit
+## Streamlit dashboard
 
-Streamlit cannot host this application as it is written. The app is TypeScript and Next.js, and Streamlit Community Cloud runs only Python Streamlit apps from a GitHub repository. Nothing in this project is Python, and no Streamlit code exists.
+`streamlit_app.py` at the project root is an analytics dashboard that reads the same Supabase data as the web app. It does not replace the web app. The Next.js app still runs on a Node host, because Streamlit cannot run Next.js.
 
-Two ways to include Streamlit are possible, and neither has been built:
+**What it shows**
 
-- **A separate Streamlit dashboard** that reads the same Supabase data, for example for analytics or reports. It would be a Python project with its own sign-in and row-level-security-aware queries, and it would be hosted on Streamlit Community Cloud. The main app would still run on a Node host.
-- **Rewriting the application in Python and Streamlit.** This discards most of the current code.
+- Staff (school admins and teachers): subject averages, grade distribution, weekly attendance for one class (last 12 weeks), and assignment statistics. These come from the four `analytics_*` database functions.
+- Students: their own published term grades.
+
+**Security**
+
+- Sign-in uses the same Supabase account as the web app. Accounts whose email is not confirmed are refused.
+- Every query runs with the signed-in user's access token, so row-level security decides what each user sees. The analytics functions are `security invoker`, so they only add up rows the user can already read.
+- The dashboard uses only the publishable key. At startup it refuses a secret key (`sb_secret_…` or a legacy `service_role` JWT). Do not give it `SUPABASE_SECRET_KEY`.
+- It performs no writes.
+
+**Settings**
+
+Two values, from Streamlit secrets or environment variables:
+
+| Setting                                | Value                                                 |
+| -------------------------------------- | ----------------------------------------------------- |
+| `NEXT_PUBLIC_SUPABASE_URL`             | Project URL. `http://` is allowed only for localhost. |
+| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Publishable key.                                      |
+
+For a local run, copy `.streamlit/secrets.toml.example` to `.streamlit/secrets.toml` and fill in the values. Git ignores that file.
+
+**Run and test locally**
+
+```bash
+python3 -m venv .venv
+.venv/bin/pip install -r requirements-dev.txt
+cp .streamlit/secrets.toml.example .streamlit/secrets.toml   # then add the real values
+.venv/bin/streamlit run streamlit_app.py
+.venv/bin/python -m pytest
+```
+
+**Deploy on Streamlit Community Cloud** (owner)
+
+1. Make sure the latest commit is on GitHub. A private repository needs the Streamlit GitHub app to be authorized for it.
+2. Create an app from the repository with main file path `streamlit_app.py`. The root `requirements.txt` is installed automatically.
+3. In the app's advanced settings, choose a Python version. The dashboard has been tested on Python 3.9.6 only.
+4. Paste the two settings into the app's Secrets box, with real values. Use the publishable key only.
+5. Set the app's sharing so that only the intended people can open it. The dashboard shows school data after sign-in.
+
+**Not verified**
+
+- Sign-in and queries against a live Supabase project, including what row-level security returns to each role.
+- A Streamlit Community Cloud deployment, and any Python version other than 3.9.6.
 
 ## Rollback
 

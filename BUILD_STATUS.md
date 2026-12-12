@@ -7,7 +7,8 @@ Last updated: 2026-12-12. This file records what was built, what was run, what p
 - The application, database schema, authorization rules and unit/database test suites are implemented in this project.
 - Type checking, linting, formatting, unit tests, database tests and the production build all pass.
 - Not verified: anything that needs a live Supabase project, real email delivery through Resend, a browser session against a real account, or a deployed environment.
-- Nothing has been deployed, committed or pushed. The project folder is not a git repository.
+- A Streamlit analytics dashboard (`streamlit_app.py`) reads the same Supabase data. Its 37 Python tests pass, and it was served and rendered locally with placeholder settings. It has not been connected to a live project or deployed.
+- Nothing has been deployed. The project is a git repository on `main`. The first commit (`334e349`) is pushed to `brainer77798/Report-card-stuff`. Later commits are local only.
 
 ## Completed
 
@@ -82,6 +83,13 @@ Last updated: 2026-12-12. This file records what was built, what was run, what p
 - Settings: profile, notification preferences, password, email change, JSON data export (`/api/account/export`).
 - Audit log: read-only, for platform and school admins, populated by database triggers.
 
+**Streamlit analytics dashboard** (`streamlit_app.py`, `gradepilot_dashboard/`; see [docs/deployment.md](docs/deployment.md#streamlit-dashboard))
+
+- Sign-in with the web app's account. Accounts whose email is not confirmed are refused.
+- Staff (school admins and teachers): subject averages, grade distribution, weekly attendance for one class, and assignment statistics, from the four `analytics_*` database functions.
+- Students: their own published term grades.
+- Every query runs as the signed-in user, so row-level security applies. The app refuses a secret key at startup and performs no writes.
+
 ## In progress or partially complete
 
 - **Reports** are generated on request and returned to the browser. They are not stored in the `reports` bucket, so the `report_exports` row has no storage path and the file must be generated again to download.
@@ -114,6 +122,12 @@ Run on 2026-12-12 in the project folder.
 | Browser check                    | Built-in browser against the development server | `/login` rendered the sign-in form                              |
 | End-to-end                       | `npm run test:e2e`                              | No specs exist: Playwright reports "No tests found"             |
 
+**Streamlit dashboard** (`streamlit_app.py`), run on 2026-12-12:
+
+- `.venv/bin/python -m pytest`: **37 passed**, 0 failed, across four files (`test_config.py`, `test_shaping.py`, `test_data.py`, `test_app.py`).
+- `streamlit run streamlit_app.py --server.headless true`: `/_stcore/health` returned `ok`. Without settings, the page showed the configuration message. With placeholder settings, it showed the sign-in form in the built-in browser.
+- After `.venv/` was added to the ignore lists: `npx tsc --noEmit`, `npx eslint .` and `npx prettier --check .` all passed.
+
 **Production server smoke test** (without a session):
 
 - 14 protected pages (for example `/dashboard`, `/gradebook`, `/assignments`, `/grades`, `/reports`, `/audit`) respond `307` to `/login`.
@@ -136,6 +150,8 @@ Run on 2026-12-12 in the project folder.
 - Signed-URL upload and download for attachments and report files in a real bucket.
 - The reminder cron, invoked by a real scheduler.
 - Layouts on real phones, and the full set of browser workflows.
+- Streamlit dashboard sign-in and queries against a live Supabase project, including whether row-level security returns the expected rows to each role. The dashboard was run only against fake data.
+- A Streamlit Community Cloud deployment.
 
 ## Known issues and limitations
 
@@ -148,6 +164,7 @@ Run on 2026-12-12 in the project folder.
 7. The build prints a warning that it ignored a `package-lock.json` in a parent folder of the project. It does not affect the build. Setting `turbopack.root` in `next.config.ts` would silence it.
 8. The audit log is append-only from the application's point of view, but it is not tamper-evident.
 9. This project makes no FERPA, GDPR or other legal-compliance claims. A legal review is needed before handling real student data.
+10. The Streamlit dashboard was tested on Python 3.9.6 only. Streamlit Community Cloud may install a different Python version, which has not been checked.
 
 ## Required credentials and owner actions
 
@@ -173,6 +190,13 @@ Nothing below has been done, because each step needs an account or a decision on
 2. Optional: `NEXT_PUBLIC_TURNSTILE_SITE_KEY`.
 3. Schedule `GET <site origin>/api/cron/reminders` with header `Authorization: Bearer <CRON_SECRET>`. The repository does not include scheduler configuration.
 
+**Streamlit Community Cloud** (only if the dashboard is hosted there)
+
+1. Make sure the latest commit is on GitHub. A private repository needs the Streamlit GitHub app to be authorized for it.
+2. Create an app from the repository with main file path `streamlit_app.py`. The root `requirements.txt` is installed automatically.
+3. Choose a Python version in the app's advanced settings, then paste the two settings from `.streamlit/secrets.toml.example` into the app's Secrets box, with real values. Use the publishable key only.
+4. Set the app's sharing so that only the intended people can open it. The dashboard shows school data after sign-in.
+
 **Decisions**
 
 - Authorize deployment. Nothing has been deployed.
@@ -182,7 +206,7 @@ Nothing below has been done, because each step needs an account or a decision on
 
 ## Tests executed, passed, failed
 
-- Executed: 87 unit tests and 71 database tests, plus the checks listed in Verification.
+- Executed: 87 unit tests and 71 database tests, 37 Python dashboard tests, plus the checks listed in Verification.
 - Passed: all of them in the final run.
 - Failed in the final run: none.
 - Not executed: end-to-end browser tests (none written), component tests (none written), any test against a live Supabase project or Resend.

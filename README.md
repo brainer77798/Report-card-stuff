@@ -2,7 +2,7 @@
 
 GradePilot is a multi-school academic management application. It covers gradebooks with weighted categories, assignments with attachments, a timezone-aware planner, attendance registers, analytics, exportable reports, notifications and an audit trail. It runs on Next.js (App Router) with Supabase for Postgres, Auth and Storage. Each school's data is isolated by row-level security policies in the database.
 
-> **Status:** the code, database schema and automated tests are in place and pass locally. The app has **not** been run against a live Supabase project, has not sent a real email through Resend, and has not been deployed. [BUILD_STATUS.md](BUILD_STATUS.md) lists exactly what was run and what was not.
+> **Status:** the code, database schema and automated tests are in place and pass locally. The app has **not** been run against a live Supabase project, has not sent a real email through Resend, and has not been deployed. The Streamlit dashboard passes its tests locally but has not been connected to a live project. [BUILD_STATUS.md](BUILD_STATUS.md) lists exactly what was run and what was not.
 
 ## What it does
 
@@ -17,7 +17,7 @@ Shared across roles: six-digit email codes for sign-up and password reset, secur
 
 ## Stack
 
-Next.js 16.5 (App Router, `src/proxy.ts`), React 19, TypeScript (strict), Tailwind CSS 4, Supabase (Auth, Postgres, Storage), Zod 4, React Hook Form, Recharts, FullCalendar 6, exceljs, jsPDF, Vitest, Playwright (configured, no specs yet), ESLint, Prettier.
+Next.js 16.5 (App Router, `src/proxy.ts`), React 19, TypeScript (strict), Tailwind CSS 4, Supabase (Auth, Postgres, Storage), Zod 4, React Hook Form, Recharts, FullCalendar 6, exceljs, jsPDF, Vitest, Playwright (configured, no specs yet), ESLint, Prettier. The Streamlit dashboard uses Python, Streamlit 1.50 and supabase-py 2.33, tested with pytest.
 
 ## Quick start
 
@@ -30,6 +30,19 @@ npm run dev
 ```
 
 Open http://localhost:3000. Until `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` are set in `.env.local`, every page shows a configuration message. Signing in also needs a Supabase project (see below).
+
+## Streamlit dashboard
+
+`streamlit_app.py` is an analytics dashboard that reads the same Supabase data as the web app. It is a separate Python project, and the web app does not depend on it. Details and deployment steps are in [docs/deployment.md](docs/deployment.md#streamlit-dashboard).
+
+```bash
+python3 -m venv .venv
+.venv/bin/pip install -r requirements-dev.txt
+cp .streamlit/secrets.toml.example .streamlit/secrets.toml   # then add the real values
+.venv/bin/streamlit run streamlit_app.py
+```
+
+Use only the publishable key in the dashboard's settings. It refuses a secret key.
 
 ## Database
 
@@ -56,6 +69,8 @@ Never run `supabase/seed.sql` against a production project.
 | `SUPABASE_SECRET_KEY`                  | Server only        | Privileged key. Used by the shared rate limiter and the reminder cron. Without it, rate limiting falls back to a per-process, best-effort memory limiter. Never prefix with `NEXT_PUBLIC_`. |
 | `CRON_SECRET`                          | Server only        | At least 32 characters. Bearer token for `GET /api/cron/reminders`. The route returns 503 until it is set to a valid value.                                                                 |
 
+The Streamlit dashboard reads the same two `NEXT_PUBLIC_` values from `.streamlit/secrets.toml` or the environment. It never reads `SUPABASE_SECRET_KEY`.
+
 ## Commands
 
 ```bash
@@ -71,6 +86,8 @@ npm run test:db        # database, RLS and workflow tests against in-memory Post
 npm run test:e2e       # Playwright (no specs exist yet)
 npm run db:check       # apply migrations to in-memory Postgres
 npm run check          # typecheck, lint and all Vitest suites
+.venv/bin/python -m pytest              # Streamlit dashboard tests (after pip install -r requirements-dev.txt)
+.venv/bin/streamlit run streamlit_app.py  # Streamlit dashboard
 ```
 
 ## Project layout
@@ -85,6 +102,9 @@ supabase/           migrations, development seed, config.toml, email templates
 tests/unit/         pure logic: grading, dates, validation, exports, term computation
 tests/integration/  migrations applied to PGlite; RLS, workflow and seed tests
 scripts/            type generation and migration tools
+streamlit_app.py    Streamlit analytics dashboard (entry point)
+gradepilot_dashboard/  dashboard settings, data access and table shaping
+tests/python/       dashboard tests (pytest)
 docs/               architecture, database, authentication, email setup, deployment, security, testing
 ```
 
@@ -104,5 +124,6 @@ docs/               architecture, database, authentication, email setup, deploym
 - Not verified against live Supabase Auth, real email delivery, or Storage.
 - No account deletion and no avatar upload in the interface.
 - Email change needs Supabase's "Secure email change" setting enabled.
+- The Streamlit dashboard has not been run against a live Supabase project or deployed to Streamlit Community Cloud.
 
 The full list is in [BUILD_STATUS.md](BUILD_STATUS.md).

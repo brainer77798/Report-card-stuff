@@ -1,6 +1,6 @@
 # Testing
 
-GradePilot has two automated suites that run without network access, plus a configured but empty end-to-end setup. Results from the last run are in [BUILD_STATUS.md](../BUILD_STATUS.md).
+GradePilot has three automated suites that run without network access: two for the Next.js app and one for the Streamlit dashboard. It also has a configured but empty end-to-end setup. Results from the last run are in [BUILD_STATUS.md](../BUILD_STATUS.md).
 
 ## Commands
 
@@ -14,6 +14,7 @@ npm run format:check   # Prettier
 npm run build          # production build (type checks and compiles every route)
 npm run db:check       # applies every migration and reports the table count
 npm run test:e2e       # Playwright; no specs exist yet
+.venv/bin/python -m pytest   # Streamlit dashboard tests (tests/python); run inside .venv
 ```
 
 ## Unit tests (`tests/unit`)
@@ -44,11 +45,24 @@ Total in the last run: **71 tests, all passed**.
 
 These tests do not use the Supabase API, GoTrue, real JWTs, or Storage. They show that the SQL policies and functions behave as written. They do not show that the live project is configured the same way.
 
+## Streamlit dashboard tests (`tests/python`)
+
+Install the dev requirements into `.venv` first (see [docs/deployment.md](deployment.md#streamlit-dashboard)). The tests use fake data and make no network calls.
+
+| File              | Covers                                                                                                                                                          |
+| ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `test_config.py`  | Missing settings; refusal of secret keys (`sb_secret_…` and `service_role` JWTs); refusal of plain `http://` for remote hosts; `http://localhost` allowed       |
+| `test_shaping.py` | Membership grouping, averages and distributions, attendance rate (excused days excluded, late counted as present), assignment and grade tables, the week window |
+| `test_data.py`    | Sign-in rules (unconfirmed accounts refused, one generic error message), and that each query passes the school and class filters                                |
+| `test_app.py`     | Runs the Streamlit script with Streamlit's test harness: the configuration message, the sign-in form, and the staff and student views with fake rows            |
+
+Total in the last run: **37 tests, all passed**.
+
 ## Coverage gaps
 
 - **No end-to-end browser tests.** `playwright.config.ts` is set up for desktop and mobile projects and starts the dev server, but `tests/e2e` does not exist. `npm run test:e2e` reports "No tests found". Browser binaries are not installed.
 - **No component tests.** React Testing Library is not used.
-- **No live Supabase tests.** Sign-up codes, recovery, email change, storage signed URLs and the cron route against a real project are untested.
+- **No live Supabase tests.** Sign-up codes, recovery, email change, storage signed URLs and the cron route against a real project are untested. The dashboard's sign-in and queries against a real project are untested too.
 - **No email delivery tests.** Resend and DNS are configured outside the repository.
 - **No accessibility audit.** The forms use labels and `aria-*` attributes, but no automated accessibility check has been run.
 - **No load or performance tests.**

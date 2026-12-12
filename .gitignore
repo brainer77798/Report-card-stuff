@@ -15,3 +15,9 @@ supabase/.branches
 supabase/.temp
 .vercel
 .claude/settings.local.json
+
+# Python dashboard (streamlit_app.py)
+.venv/
+__pycache__/
+.pytest_cache/
+.streamlit/secrets.toml
