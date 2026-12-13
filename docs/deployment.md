@@ -156,14 +156,15 @@ cp .streamlit/secrets.toml.example .streamlit/secrets.toml   # then add the real
 
 1. Make sure the latest commit is on GitHub. A private repository needs the Streamlit GitHub app to be authorized for it.
 2. Create an app from the repository with main file path `streamlit_app.py`. The root `requirements.txt` is installed automatically.
-3. In the app's advanced settings, choose a Python version. The dashboard has been tested on Python 3.9.6 only.
+3. In the app's advanced settings, choose Python 3.14, the version the first deploy ran on. Altair 5.5 fails to import on Python 3.14, so `requirements.txt` pins Streamlit 1.52.2 and Altair 6.4.0.
 4. Paste the two settings into the app's Secrets box, with real values. Use the publishable key only.
 5. Set the app's sharing so that only the intended people can open it. The dashboard shows school data after sign-in.
 
 **Not verified**
 
 - Sign-in and queries against a live Supabase project, including what row-level security returns to each role.
-- A Streamlit Community Cloud deployment, and any Python version other than 3.9.6.
+- The pinned requirements on Python 3.14. They were checked against package metadata, not installed and run on that version in this environment.
+- A Streamlit Community Cloud deployment after the Altair fix.
 
 ## Rollback
 

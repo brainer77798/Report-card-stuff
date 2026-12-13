@@ -164,7 +164,7 @@ Run on 2026-12-12 in the project folder.
 7. The build prints a warning that it ignored a `package-lock.json` in a parent folder of the project. It does not affect the build. Setting `turbopack.root` in `next.config.ts` would silence it.
 8. The audit log is append-only from the application's point of view, but it is not tamper-evident.
 9. This project makes no FERPA, GDPR or other legal-compliance claims. A legal review is needed before handling real student data.
-10. The Streamlit dashboard was tested on Python 3.9.6 only. Streamlit Community Cloud may install a different Python version, which has not been checked.
+10. Streamlit Community Cloud runs Python 3.14. The first deploy failed because altair 5.5.0 does not import on Python 3.14. The pins are now Streamlit 1.52.2 and Altair 6.4.0. The fix has been checked against package metadata only, and the test suite has not yet been run on Python 3.14.
 
 ## Required credentials and owner actions
 
@@ -194,7 +194,7 @@ Nothing below has been done, because each step needs an account or a decision on
 
 1. Make sure the latest commit is on GitHub. A private repository needs the Streamlit GitHub app to be authorized for it.
 2. Create an app from the repository with main file path `streamlit_app.py`. The root `requirements.txt` is installed automatically.
-3. Choose a Python version in the app's advanced settings, then paste the two settings from `.streamlit/secrets.toml.example` into the app's Secrets box, with real values. Use the publishable key only.
+3. Choose Python 3.14 in the app's advanced settings, then paste the two settings from `.streamlit/secrets.toml.example` into the app's Secrets box, with real values. Use the publishable key only.
 4. Set the app's sharing so that only the intended people can open it. The dashboard shows school data after sign-in.
 
 **Decisions**
