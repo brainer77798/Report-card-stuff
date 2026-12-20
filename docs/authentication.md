@@ -39,12 +39,12 @@ Recovery codes are sent to the same address that is stored in the pending cookie
 
 ### Change email (signed in)
 
-1. `requestEmailChangeAction` calls `updateUser({ email })`. The address is stored in `gp_pending_email_change`. Limit: 3 requests per hour per user.
-2. With Supabase's **Secure email change** enabled (`double_confirm_changes = true`), Supabase sends a code to the current address and to the new address.
-3. `confirmEmailChangeAction` calls `verifyOtp({ type: 'email_change' })` for each address. Limit: 10 attempts per 15 minutes per user.
-4. `cancelEmailChangeAction` clears the pending state.
+1. `requestEmailChangeAction` calls the PHP backend (`/v1/auth/email-change/request`). The backend creates a code for the current address and one for the new address with the admin API, and sends both through Resend. The new address is stored in `gp_pending_email_change`. Limit: 3 requests per hour per user.
+2. Step 1 of 2: `confirmCurrentEmailCodeAction` sends the code from the current address to `/v1/auth/email-change/confirm-current`. On success the new address is stored in `gp_pending_email_change_current`. Limit: 10 attempts per 15 minutes per user.
+3. Step 2 of 2: `confirmNewEmailCodeAction` checks that step 1 passed for the same new address, then sends the code from the new address to `/v1/auth/email-change/confirm-new`. The backend returns the session for the new address, which is stored, and both pending cookies are cleared.
+4. `cancelEmailChangeAction` clears both pending cookies.
 
-Without Secure email change, the second confirmation does not happen. Keep it enabled.
+The two steps are separate so that a mistyped code in step 2 does not use up the code from step 1. Supabase's **Secure email change** setting must stay on, because the change completes only after both codes are checked. Not yet checked against a live project.
 
 ### Sign out
 

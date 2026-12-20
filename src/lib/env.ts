@@ -44,6 +44,10 @@ export function getServerEnv() {
   return {
     secretKey: process.env.SUPABASE_SECRET_KEY || undefined,
     cronSecret: process.env.CRON_SECRET || undefined,
+    /** Where the PHP auth backend (backend-php/) listens. Local development default. */
+    backendUrl: (process.env.BACKEND_URL || 'http://127.0.0.1:8080').replace(/\/$/, ''),
+    /** Must match BACKEND_SHARED_SECRET in .env.local, which the PHP backend reads too. */
+    backendSharedSecret: process.env.BACKEND_SHARED_SECRET || undefined,
   };
 }
 

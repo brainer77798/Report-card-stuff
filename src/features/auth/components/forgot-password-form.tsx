@@ -8,6 +8,7 @@ import { Input } from '@/components/ui/input';
 import { Field, FormError, fieldProps } from '@/components/forms/field';
 import { Turnstile, captchaEnabled } from '@/components/forms/turnstile';
 import { useServerForm } from '@/components/forms/use-server-form';
+import { markCodeSent } from '@/lib/auth/resend-cooldown';
 import { forgotPasswordSchema } from '@/lib/validations/auth';
 import { forgotPasswordAction } from '../actions';
 
@@ -25,7 +26,10 @@ export function ForgotPasswordForm() {
       if (!res.ok) setCaptchaReset((n) => n + 1);
       return res;
     },
-    onSuccess: () => router.push('/verify-recovery'),
+    onSuccess: () => {
+      markCodeSent('recovery');
+      router.push('/verify-recovery');
+    },
   });
   const {
     register,

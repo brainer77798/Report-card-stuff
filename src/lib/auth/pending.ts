@@ -5,11 +5,13 @@ import { cookies } from 'next/headers';
  * The email awaiting verification is kept in a short-lived httpOnly cookie instead of the URL, so addresses
  * never end up in browser history, analytics or referrer headers.
  */
-export type PendingKind = 'signup' | 'recovery' | 'email_change';
+export type PendingKind = 'signup' | 'recovery' | 'email_change' | 'email_change_current';
 const NAME: Record<PendingKind, string> = {
   signup: 'gp_pending_signup',
   recovery: 'gp_pending_recovery',
   email_change: 'gp_pending_email_change',
+  // Holds the new address for which the current address's code has passed (step 1 of 2).
+  email_change_current: 'gp_pending_email_change_current',
 };
 const MAX_AGE = 30 * 60;
 

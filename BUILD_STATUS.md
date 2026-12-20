@@ -1,6 +1,6 @@
 # GradePilot — build status
 
-Last updated: 2026-12-12. This file records what was built, what was run, what passed, and what was not verified. Nothing here claims a live integration works unless the Verification section says it was run.
+Last updated: 2026-12-19. This file records what was built, what was run, what passed, and what was not verified. Nothing here claims a live integration works unless the Verification section says it was run.
 
 ## Summary
 
@@ -204,9 +204,50 @@ Nothing below has been done, because each step needs an account or a decision on
 - Decide whether to ship with the current CSP (inline scripts allowed) or invest in a nonce-based policy.
 - Decide whether reports should be stored in the `reports` bucket for re-download.
 
+**Stage 1: PHP auth backend (in progress)**
+
+- `backend-php/` runs sign-up, verification, resend and password-recovery. PHP creates each code with Supabase's admin API and sends it through Resend. See `backend-php/README.md`.
+- The Next.js auth actions call PHP through `src/lib/backend/client.ts`. Login, sign-out and the password update still use Supabase directly.
+- Email change also runs through PHP in two steps: `confirm-current` checks the code sent to the current address, then `confirm-new` checks the code sent to the new address and completes the change. A mistyped new code no longer uses up the current one.
+- Local browser test (this round): PHP, Next.js and a local fake of Supabase Auth and Resend, all with test values on 127.0.0.1. Verified in the browser: sign-up, a wrong 6-digit code, resend (the old code is refused after a resend), the 60-second countdown, password recovery with a new password, and the two-step email change including a wrong new code. The fake is not Supabase: it proves our wiring, not Supabase's behaviour. Its assumptions to confirm live: resend replaces the previous code, and a sign-up code and a magic-link code share one slot.
+- Fixed this round: the six-box code input dropped digits typed in a burst (it is now one input drawn as six boxes); the resend countdown did not start on a new sign-up in the same tab.
+- Resend key: PHP reads `RESEND_API_KEY` from `.env.local`, which is git-ignored and server-only. The earlier rule that the key must stay out of environment files was changed at the owner's request. The owner should confirm this.
+- Needed before a live test: `SUPABASE_SECRET_KEY` and `BACKEND_SHARED_SECRET` in `.env.local`, and the owner's permission to create a test account. `BACKEND_SHARED_SECRET` was added to `.env.local` (generated locally, value not recorded here). `SUPABASE_SECRET_KEY` was still missing at the last check.
+
+**Supabase database check (latest round)**
+
+- The migration chain did not apply: the five older migrations (`20261203` to `20261207`, workspace model with `schools`, `memberships` and `grades`) created `schools`, and the new `20261212000002_core_tables.sql` tried to create it again. The five older files are moved to `supabase/legacy-migrations/` and are no longer applied. Their content is unchanged and still in git. The app code, `docs/database.md` and the integration tests use only the nine `20261212` migrations.
+- Applied to a fresh in-memory Postgres (PGlite) with Supabase stand-ins: all nine migrations, 30 public tables. The integration tests (RLS, workflows, seed) now pass: 71 of 71. Before the change they failed at migration 2.
+- The test stand-ins for pgcrypto moved from `public` to an `extensions` schema, as in Supabase, so the type generator no longer lists them. `src/types/database.generated.ts` regenerates unchanged.
+- Not verified: a real Supabase stack (Docker and the Supabase CLI are not installed here, so `supabase start` cannot run), and the live project. The live project's public settings were read with the publishable key: sign-up is on, autoconfirm is off, the email provider is on. The live table list could not be read.
+- Live project, checked read-only with the publishable key (a request that returns no rows): `workspaces`, `student_logins`, `schools`, `memberships`, `school_memberships`, `profiles`, `students` and `classes` all return "table not found" (PostgREST code PGRST205). The API's table list is also empty. So the live project appears to have no app tables, old or new, and there is no old data to migrate. This does not show whether the live project has triggers, functions or storage buckets, because the public key cannot see those. Nothing was written to the live project.
+- Still open: the nine migrations have never been applied to the live project. Applying them is a write to a shared database and needs your go-ahead. It also needs the Supabase CLI and the database password, which are not on this Mac.
+- `supabase/schema.sql` is the older single-workspace setup script and is still in the repo. Do not run it on a project that uses the new schema.
+- The older Supabase edge functions (`supabase/functions/student-logins`, `delete-account`) and the root Streamlit edition (`streamlit_app.py`, `supabase_backend.py`) use the older tables (`workspaces`, `student_logins`). The Next.js app does not call them.
+
+**Python checks (latest round)**
+
+- `tests/python`: 37 of 37 pass on Python 3.14 with the exact versions in `requirements.txt` and `requirements-dev.txt`. That is the Python version Streamlit Community Cloud runs. They also pass on Python 3.9 with newer packages.
+- The earlier failures (5 of 37) came from an older local copy of `streamlit_app.py`. The dashboard on `main` is the right version, so this branch keeps it.
+- `pytest.ini` runs `tests/python`. The older Streamlit edition (`app_backend.py`, `supabase_backend.py`, `grade_generator.py`, `qr_encoder.py` and their root tests) is not on this branch. `main` replaced it with the analytics dashboard.
+
+**Checks run this round**
+
+- Vitest, all suites: 177 pass (106 unit, 71 database). PHP backend tests: 44 pass. TypeScript typecheck: passes.
+- ESLint on the whole branch (`npx eslint .`): passes.
+- Prettier `--check .`: fails on three files that come from `main`, not from this work: `index.html`, `supabase/templates/confirmation.html` and `supabase/templates/recovery.html`. Left unchanged.
+- Playwright (`npm run test:e2e`): the repo has no spec files, so nothing runs.
+- Production build with the real configuration: passed in the project folder. The branch's `src`, `tests`, `gradepilot_dashboard` and `supabase` folders match that folder, apart from the removed older-edition files. A build run inside the branch copy could not resolve `next` through the project's `node_modules`.
+
+**What this branch contains**
+
+- It is `main` plus this work: the PHP auth backend, the Next.js changes for the school schema, the nine migrations, the older migrations moved to `supabase/legacy-migrations/`, and the docs.
+- It leaves out the older files that were never on `main`: the vanilla JavaScript app (`js/`, `css/`), the email verification tool (`verify/`), the older root Streamlit edition and its tests (`app_backend.py`, `supabase_backend.py`, `grade_generator.py`, `qr_encoder.py`, `email_checks.py`, `server.js`), the older edge functions, `supabase/schema.sql`, the older root guides, `scripts/*.js` and the older CI workflow. They are kept on the branch `archive/legacy-local-tree` and in the project folder's git history.
+- Nothing has been pushed to the live Supabase project.
+
 ## Tests executed, passed, failed
 
-- Executed: 87 unit tests and 71 database tests, 37 Python dashboard tests, plus the checks listed in Verification.
-- Passed: all of them in the final run.
-- Failed in the final run: none.
+- Latest run: 177 Vitest tests (106 unit, 71 database) pass; 44 PHP backend tests pass; 37 of 37 Python dashboard tests pass.
+- Failed in the latest run: none.
 - Not executed: end-to-end browser tests (none written), component tests (none written), any test against a live Supabase project or Resend.
+- Stage 1 (PHP auth backend): 44 PHP tests (`npm run test:php`) and 106 unit tests passed in the latest run. Browser test against the local fake as described above. Not tested live against Supabase or Resend.

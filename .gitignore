@@ -21,3 +21,6 @@ supabase/.temp
 __pycache__/
 .pytest_cache/
 .streamlit/secrets.toml
+
+# Desktop app worktrees (each is a full copy of the project)
+.claude/worktrees/

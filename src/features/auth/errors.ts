@@ -2,6 +2,8 @@ import type { AuthError } from '@supabase/supabase-js';
 
 export type AuthFailureKind =
   | 'network'
+  | 'server'
+  | 'email_send_failed'
   | 'rate_limited'
   | 'invalid_code'
   | 'invalid_credentials'
@@ -18,9 +20,15 @@ export function classifyAuthError(
 ): AuthFailureKind {
   const code = error.code ?? '';
   const message = (error.message ?? '').toLowerCase();
+  const status = error.status ?? 0;
+  // Supabase answers HTTP 500 when it cannot send an email (for example, the SMTP provider rejects
+  // the recipient). supabase-js turns every 5xx into an AuthRetryableFetchError, so this check must
+  // run before the network check. Otherwise a failed email send reads as "no connection".
+  if (status >= 500 && status <= 599)
+    return /error sending|email/.test(message) ? 'email_send_failed' : 'server';
   if (
     error.name === 'AuthRetryableFetchError' ||
-    error.status === 0 ||
+    status === 0 ||
     /fetch failed|network|timeout/.test(message)
   )
     return 'network';
@@ -48,6 +56,9 @@ export function classifyAuthError(
 
 export const AUTH_MESSAGES: Record<AuthFailureKind, string> = {
   network: 'We could not reach the authentication service. Check your connection and try again.',
+  server: 'The sign-in service had a problem. Please try again in a few minutes.',
+  email_send_failed:
+    "We couldn't send the email to this address. Please try again in a few minutes. If it keeps happening, contact support.",
   rate_limited: 'Too many attempts. Please wait a few minutes before trying again.',
   invalid_code:
     'That code is incorrect or has expired. Check the latest email, or request a new code.',

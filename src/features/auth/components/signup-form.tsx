@@ -10,6 +10,7 @@ import { Field, FormError, fieldProps } from '@/components/forms/field';
 import { PasswordInput, PasswordStrengthMeter } from '@/components/forms/password-input';
 import { Turnstile, captchaEnabled } from '@/components/forms/turnstile';
 import { useServerForm } from '@/components/forms/use-server-form';
+import { markCodeSent } from '@/lib/auth/resend-cooldown';
 import { ACCOUNT_TYPES, signUpSchema } from '@/lib/validations/auth';
 import { cn } from '@/lib/utils';
 import { signUpAction } from '../actions';
@@ -36,7 +37,10 @@ export function SignupForm() {
       if (!res.ok) setCaptchaReset((n) => n + 1);
       return res;
     },
-    onSuccess: () => router.push('/verify-email'),
+    onSuccess: () => {
+      markCodeSent('signup');
+      router.push('/verify-email');
+    },
   });
   const {
     register,

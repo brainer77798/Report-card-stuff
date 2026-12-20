@@ -8,9 +8,14 @@ import { OtpInput } from '@/components/forms/otp-input';
 import { FormError, FormSuccess } from '@/components/forms/field';
 import { Turnstile, captchaEnabled } from '@/components/forms/turnstile';
 import type { ActionResult } from '@/lib/action';
+import {
+  RESEND_COOLDOWN_SECONDS,
+  resendCooldownKey,
+  type CodeKind,
+} from '@/lib/auth/resend-cooldown';
 
 interface Props {
-  kind: 'signup' | 'recovery';
+  kind: CodeKind;
   maskedEmail: string;
   verify: (input: { token: string }) => Promise<ActionResult<{ redirectTo: string }>>;
   resend: (captchaToken?: string) => Promise<ActionResult<{ cooldown: number }>>;
@@ -20,9 +25,9 @@ interface Props {
   restartLabel: string;
 }
 
-const INITIAL_COOLDOWN = 60;
+const INITIAL_COOLDOWN = RESEND_COOLDOWN_SECONDS;
 
-/** The frontend countdown is a usability aid only; Supabase and the server enforce the real limits. */
+/** The frontend countdown is a usability aid only; the PHP backend and Supabase enforce the real limits. */
 function useCooldown(key: string) {
   const [secondsLeft, setSecondsLeft] = React.useState(0);
   const start = React.useCallback(
@@ -72,7 +77,7 @@ export function OtpVerifyForm({
   const [token, setToken] = React.useState<string | null>(null);
   const [captchaReset, setCaptchaReset] = React.useState(0);
   const [sessionGone, setSessionGone] = React.useState(false);
-  const { secondsLeft, start } = useCooldown(`gp_resend_${kind}`);
+  const { secondsLeft, start } = useCooldown(resendCooldownKey(kind));
   const submitting = React.useRef(false);
 
   function submit(value: string) {

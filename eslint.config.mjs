@@ -20,6 +20,14 @@ export default defineConfig([
       'no-console': ['warn', { allow: ['warn', 'error'] }],
     },
   },
+  {
+    // Node CommonJS helper scripts (not TypeScript): they use require() and print progress.
+    files: ['scripts/**/*.js'],
+    rules: {
+      '@typescript-eslint/no-require-imports': 'off',
+      'no-console': 'off',
+    },
+  },
   globalIgnores([
     '.next/**',
     'out/**',
@@ -31,5 +39,7 @@ export default defineConfig([
     'src/types/database.generated.ts',
     'coverage/**',
     '.venv/**',
+    // Git worktrees made by the desktop app: each has its own copy of the project and node_modules.
+    '.claude/**',
   ]),
 ]);

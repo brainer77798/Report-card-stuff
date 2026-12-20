@@ -1,0 +1,1363 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Apex Grade Studio & Official Report Card Suite</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;800;900&family=Inter:wght@400;500;600;700;800&family=Fira+Code:wght@500;600&display=swap"
+    rel="stylesheet">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 100%27%3E%3Ctext y=%27.9em%27 font-size=%2790%27%3E%F0%9F%8E%93%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+
+<body>
+
+  <!-- Hidden CSV File Input -->
+  <input type="file" id="csv-file-input" accept=".csv" style="display: none;">
+  <!-- Hidden JSON backup restore input -->
+  <input type="file" id="json-file-input" accept=".json,application/json" style="display: none;">
+
+  <!-- Application Header & Top Navigation Bar -->
+  <header class="app-header">
+    <div class="container header-content">
+
+      <!-- Brand & Title -->
+      <div class="brand-wrapper">
+        <div class="brand-icon">🎓</div>
+        <div>
+          <h1 class="brand-title">
+            Apex Grade Studio
+            <span class="brand-badge">Pro Suite</span>
+          </h1>
+          <p class="brand-subtitle">Enterprise Academic Gradebook & Report Card Generator</p>
+        </div>
+      </div>
+
+      <!-- Navigation Tabs -->
+      <nav class="view-tabs" role="tablist">
+        <button class="tab-btn active" id="tab-studio" data-target="studio-panel" role="tab" aria-selected="true">
+          ✏️ Student Studio
+        </button>
+        <button class="tab-btn" id="tab-tasks" data-target="tasks-panel" role="tab" aria-selected="false">
+          📋 Study Tasks & Goals <span class="badge task-badge" id="tasks-pending-badge" style="display:none;">0</span>
+        </button>
+        <button class="tab-btn" id="tab-roster" data-target="roster-panel" role="tab" aria-selected="false">
+          👥 Class Gradebook
+        </button>
+        <button class="tab-btn" id="tab-report" data-target="report-card-panel" role="tab" aria-selected="false">
+          📜 Official Report Card
+        </button>
+        <button class="tab-btn" id="tab-learn" data-target="learning-panel" role="tab" aria-selected="false">
+          💡 Learning Guide
+        </button>
+      </nav>
+
+      <!-- Utility & Authentication Actions -->
+      <div class="header-actions">
+        <!-- Quick Switch Student Dropdown -->
+        <select id="student-selector-dropdown" class="form-control"
+          style="width: auto; max-width: 170px; padding: 0.35rem 0.6rem; font-size: 0.8rem;"
+          title="Switch active student">
+          <!-- Populated dynamically -->
+        </select>
+
+        <span class="save-status-pill" id="save-status-indicator">
+          ✓ Auto-Saved
+        </span>
+
+        <button class="btn btn-outline btn-icon" id="settings-modal-btn" title="Institution & Grading Settings">
+          ⚙️
+        </button>
+
+        <button class="btn btn-outline btn-icon" id="theme-toggle-btn" title="Toggle Light/Dark Theme">
+          <span id="theme-icon">🌙</span>
+        </button>
+
+        <!-- Authenticated User Profile Pill / Login Button -->
+        <div style="position: relative;">
+          <button type="button" class="user-profile-btn" id="user-profile-btn" title="Account & Security">
+            <div class="user-avatar-circle" id="user-avatar">MH</div>
+            <span class="user-name-label" id="user-name-disp">Prof. Holloway</span>
+            <span class="user-role-badge role-faculty" id="user-role-badge">Faculty</span>
+          </button>
+
+          <!-- User Dropdown Menu -->
+          <div class="user-dropdown-menu" id="user-dropdown-menu">
+            <div class="user-dropdown-header">
+              <div style="font-weight: 800; font-size: 0.9rem;" id="dd-user-name">Not signed in</div>
+              <div style="font-size: 0.75rem; color: var(--text-muted);" id="dd-user-email">teacher@apex.edu</div>
+              <div style="margin-top: 0.25rem;">
+                <span class="user-role-badge role-faculty" id="dd-user-role">Faculty / Teacher</span>
+              </div>
+            </div>
+            <div class="user-dropdown-item" id="menu-switch-account">
+              🔄 Switch Account
+            </div>
+            <div class="user-dropdown-item" id="menu-change-password">
+              🔑 Change Password
+            </div>
+            <div class="user-dropdown-item" id="menu-delete-account" style="display: none; color: var(--danger-primary);">
+              🗑️ Delete Account
+            </div>
+            <div class="user-dropdown-divider"></div>
+            <div class="user-dropdown-item" id="menu-sign-out" style="color: var(--danger-primary);">
+              🚪 Sign Out
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+    </div>
+  </header>
+
+  <!-- Main Application Body -->
+  <!-- Shown only to a signed-in student (their own read-only report card) -->
+<div class="student-banner" id="student-banner" hidden>
+  <div>
+    <span class="student-banner-kicker">Student report card</span>
+    <strong id="student-banner-name"></strong>
+    <span class="student-banner-id" id="student-banner-id"></span>
+  </div>
+  <div class="student-banner-actions">
+    <button type="button" class="btn btn-outline btn-sm" id="student-banner-password">Change password</button>
+    <button type="button" class="btn btn-outline btn-sm" id="student-banner-signout">Sign out</button>
+  </div>
+</div>
+
+<main class="main-content">
+    <div class="container">
+
+      <!-- ===================================================================
+           VIEW 1: INDIVIDUAL STUDENT STUDIO (Input Marks & Live Reactive Dashboard)
+           =================================================================== -->
+      <section id="studio-panel" class="view-panel active" role="tabpanel" aria-labelledby="tab-studio">
+
+        <div class="studio-grid">
+
+          <!-- Left Forms Column -->
+          <div class="studio-forms">
+
+            <!-- Student Bio Card -->
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title">👤 Student Identification & Bio</h2>
+                  <p class="card-subtitle">Official candidate records and attendance metrics</p>
+                </div>
+              </div>
+
+              <div class="form-grid-3">
+                <div class="form-group">
+                  <label class="form-label" for="student-name">
+                    Student Full Name <span class="req">*</span>
+                  </label>
+                  <input type="text" id="student-name" class="form-control" placeholder="Student Name">
+                  <div class="feedback-error" id="err-student-name"></div>
+                </div>
+
+                <div class="form-group">
+                  <label class="form-label" for="student-roll">
+                    Roll / Student ID <span class="req">*</span>
+                  </label>
+                  <input type="text" id="student-roll" class="form-control" placeholder="Roll Number">
+                  <div class="feedback-error" id="err-student-roll"></div>
+                </div>
+
+                <div class="form-group">
+                  <label class="form-label" for="student-class">Class / Cohort</label>
+                  <input type="text" id="student-class" class="form-control" placeholder="Class Name">
+                </div>
+              </div>
+
+              <div class="form-grid-4" style="margin-top: 0.85rem;">
+                <div class="form-group">
+                  <label class="form-label" for="student-term">Academic Term</label>
+                  <input type="text" id="student-term" class="form-control" placeholder="Term">
+                </div>
+
+                <div class="form-group">
+                  <label class="form-label" for="school-name">School / Institute</label>
+                  <input type="text" id="school-name" class="form-control" placeholder="School Name">
+                </div>
+
+                <div class="form-group">
+                  <label class="form-label" for="student-att-present">Days Present</label>
+                  <input type="number" id="student-att-present" class="form-control" min="0" max="365" placeholder="95">
+                </div>
+
+                <div class="form-group">
+                  <label class="form-label" for="student-att-total">Total Term Days</label>
+                  <input type="number" id="student-att-total" class="form-control" min="1" max="365" placeholder="100">
+                </div>
+              </div>
+            </div>
+
+            <!-- Subject Scores Entry Card -->
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title">📚 Subject Scores & Marks Entry</h2>
+                  <p class="card-subtitle">Input marks obtained, max marks, and credit hour weighting</p>
+                </div>
+                <div style="display: flex; gap: 0.4rem;">
+                  <button type="button" class="btn btn-outline btn-sm" id="toggle-weights-btn">
+                    ⚖️ Weights: OFF
+                  </button>
+                  <button type="button" class="btn btn-primary btn-sm" id="add-subject-btn">
+                    ➕ Add Subject
+                  </button>
+                </div>
+              </div>
+
+              <!-- Presets & Toolbar -->
+              <div class="preset-toolbar">
+                <div class="preset-group">
+                  <span style="font-weight: 700;">Curricula Presets:</span>
+                  <button type="button" class="btn btn-outline btn-sm preset-btn" data-preset="stem">
+                    🔬 STEM Track
+                  </button>
+                  <button type="button" class="btn btn-outline btn-sm preset-btn" data-preset="humanities">
+                    🎨 Humanities
+                  </button>
+                  <button type="button" class="btn btn-outline btn-sm preset-btn" data-preset="cbse">
+                    📖 High School Core
+                  </button>
+                </div>
+                <div class="preset-group">
+                  <button type="button" class="btn btn-danger-outline btn-sm" id="reset-subjects-btn">
+                    🗑️ Reset
+                  </button>
+                </div>
+              </div>
+
+              <!-- Subject Rows Table -->
+              <div class="table-responsive">
+                <table class="subject-table">
+                  <thead>
+                    <tr>
+                      <th>Subject Name</th>
+                      <th>Marks Obtained</th>
+                      <th>Max Marks</th>
+                      <th style="text-align: right;">Action</th>
+                    </tr>
+                  </thead>
+                  <tbody id="subject-rows-container">
+                    <!-- Populated dynamically -->
+                  </tbody>
+                </table>
+              </div>
+
+              <!-- Studio Bottom Actions -->
+              <div
+                style="display: flex; justify-content: space-between; align-items: center; margin-top: 1.25rem; flex-wrap: wrap; gap: 0.75rem;">
+                <button type="button" class="btn btn-outline" id="add-subject-btn-secondary">
+                  ➕ Add Another Subject
+                </button>
+
+                <button type="button" class="btn btn-primary" id="generate-report-btn">
+                  📜 Preview Official Report Card →
+                </button>
+              </div>
+
+            </div>
+
+          </div>
+
+          <!-- Right Column: Real-Time Scorecard & Challenge Feature -->
+          <aside class="studio-sidebar">
+            <div class="sticky-sidebar">
+
+              <div class="card" style="padding: 1.2rem;">
+                <div class="card-header" style="margin-bottom: 0.85rem; padding-bottom: 0.5rem;">
+                  <h3 class="card-title" style="font-size: 0.95rem;">📊 Real-Time Scorecard</h3>
+                  <span style="font-size: 0.7rem; color: var(--text-muted); font-weight: 700;">LIVE REACTIVE</span>
+                </div>
+
+                <!-- Hero Percentage -->
+                <div class="summary-score-hero">
+                  <div class="score-big" id="live-percentage">0.00%</div>
+                  <div class="score-meta" id="live-marks-ratio">0 / 0 Total Marks</div>
+                  <div>
+                    <span class="status-pill status-passed" id="live-status-pill">Pending</span>
+                  </div>
+                </div>
+
+                <!-- Key Metrics Grid -->
+                <div class="metrics-grid">
+                  <div class="metric-box">
+                    <div class="metric-label">Grade</div>
+                    <div class="metric-value" id="live-grade" style="color: var(--primary-text);">-</div>
+                  </div>
+                  <div class="metric-box">
+                    <div class="metric-label">Weighted GPA</div>
+                    <div class="metric-value" id="live-gpa">-</div>
+                  </div>
+                  <div class="metric-box">
+                    <div class="metric-label">Performance Tier</div>
+                    <div class="metric-value" id="live-tier" style="font-size: 0.9rem;">-</div>
+                  </div>
+                  <div class="metric-box">
+                    <div class="metric-label">Pass Ratio</div>
+                    <div class="metric-value" id="live-pass-count">0 / 0</div>
+                  </div>
+                </div>
+
+                <!-- ==============================================================
+                     CHALLENGE FEATURE CARDS: Strongest & Weakest Diagnostics
+                     ============================================================== -->
+                <div style="margin-top: 0.75rem;">
+                  <div
+                    style="font-size: 0.75rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted); margin-bottom: 0.5rem; display: flex; align-items: center; justify-content: space-between;">
+                    <span>🏆 Subject Diagnostics</span>
+                    <span
+                      style="font-size: 0.68rem; background: var(--primary-50); color: var(--primary-text); padding: 0.1rem 0.4rem; border-radius: 4px;">Challenge</span>
+                  </div>
+
+                  <!-- Strongest Subject -->
+                  <div class="challenge-box strongest" id="strongest-box">
+                    <div class="challenge-header">
+                      <div class="challenge-title">
+                        <span>🌟</span>
+                        <span>Strongest Subject</span>
+                      </div>
+                      <span class="challenge-badge" id="strongest-pct">--%</span>
+                    </div>
+                    <div class="challenge-subject-name" id="strongest-name">Calculating...</div>
+                    <p class="challenge-advice" id="strongest-advice">Add subjects to evaluate strengths.</p>
+                  </div>
+
+                  <!-- Weakest Subject -->
+                  <div class="challenge-box weakest" id="weakest-box">
+                    <div class="challenge-header">
+                      <div class="challenge-title">
+                        <span>🎯</span>
+                        <span>Weakest Subject</span>
+                      </div>
+                      <span class="challenge-badge" id="weakest-pct">--%</span>
+                    </div>
+                    <div class="challenge-subject-name" id="weakest-name">Calculating...</div>
+                    <p class="challenge-advice" id="weakest-advice">Add subjects to evaluate focus areas.</p>
+                    <button type="button" class="btn btn-sm btn-outline" id="weakest-convert-task-btn"
+                      style="width: 100%; margin-top: 0.5rem; font-size: 0.75rem; border-color: rgba(239, 68, 68, 0.4); color: #dc2626; display: flex; align-items: center; justify-content: center; gap: 0.35rem;"
+                      title="Create an account-sandboxed study task for your weakest subject">
+                      <span>⚡ Convert to Study Action Task</span>
+                    </button>
+                  </div>
+                </div>
+
+                <!-- Subject Breakdown Preview with Deviation -->
+                <div style="margin-top: 1rem;">
+                  <div
+                    style="font-size: 0.725rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted); margin-bottom: 0.4rem;">
+                    Curriculum Performance & Deviation
+                  </div>
+                  <div id="live-subject-bars" style="display: flex; flex-direction: column; gap: 0.5rem;">
+                    <!-- Rendered dynamically -->
+                  </div>
+                </div>
+
+              </div>
+
+            </div>
+          </aside>
+
+        </div>
+
+      </section>
+
+
+      <!-- ===================================================================
+           VIEW: ACADEMIC STUDY TASKS & ACTION GOALS (SANDBOXED PER USER)
+           =================================================================== -->
+      <section id="tasks-panel" class="view-panel" role="tabpanel" aria-labelledby="tab-tasks">
+
+        <!-- Sandboxed Account Banner & KPI Dashboard -->
+        <div class="tasks-banner-card card">
+          <div class="tasks-banner-content">
+            <div class="tasks-banner-pill">
+              <span>🔒 Account Sandboxed Workspace</span>
+            </div>
+            <h2>📋 Academic Study Tasks & Action Goals</h2>
+            <p>
+              Each account has its own completely isolated sandbox. Every task, deadline, and diagnostic goal created
+              here belongs strictly to <strong id="tasks-user-owner-name">your account</strong> and is never visible to
+              other students or faculty.
+            </p>
+          </div>
+          <div class="tasks-stats-grid">
+            <div class="task-stat-box">
+              <span class="task-stat-val" id="task-stat-total">0</span>
+              <span class="task-stat-lbl">Total Tasks</span>
+            </div>
+            <div class="task-stat-box">
+              <span class="task-stat-val val-pending" id="task-stat-pending">0</span>
+              <span class="task-stat-lbl">Pending</span>
+            </div>
+            <div class="task-stat-box">
+              <span class="task-stat-val val-completed" id="task-stat-completed">0</span>
+              <span class="task-stat-lbl">Completed</span>
+            </div>
+            <div class="task-stat-box">
+              <span class="task-stat-val val-urgent" id="task-stat-high">0</span>
+              <span class="task-stat-lbl">High Priority</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Task Creator Form -->
+        <div class="card" style="margin-top: 1.25rem;">
+          <h3
+            style="font-size: 1.05rem; font-weight: 800; margin-bottom: 0.85rem; display: flex; align-items: center; gap: 0.5rem;">
+            <span>➕</span> Add Sandboxed Academic Task
+          </h3>
+          <form id="task-create-form" class="task-create-grid">
+            <div class="form-group form-col-wide">
+              <label class="form-label" for="task-input-title">Task Description / Study Objective *</label>
+              <input type="text" id="task-input-title" class="form-control"
+                placeholder="e.g. Master Calculus formulas & complete practice test" required>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="task-input-subject">Enrolled Subject</label>
+              <select id="task-input-subject" class="form-control">
+                <option value="General Academic">General Academic</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="task-input-priority">Priority</label>
+              <select id="task-input-priority" class="form-control">
+                <option value="high">🔴 High Priority</option>
+                <option value="medium" selected>🟡 Medium Priority</option>
+                <option value="low">🔵 Low Priority</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="task-input-duedate">Due Date</label>
+              <input type="date" id="task-input-duedate" class="form-control">
+            </div>
+            <div class="form-group form-col-action">
+              <button type="submit" class="btn btn-primary" id="btn-save-task" style="width: 100%; height: 38px;">
+                <span>➕ Add Task</span>
+              </button>
+            </div>
+          </form>
+        </div>
+
+        <!-- Tasks Filter & List -->
+        <div class="card" style="margin-top: 1.25rem;">
+          <div class="task-filter-row">
+            <div class="task-filter-pills" id="task-filter-pills">
+              <button type="button" class="task-pill-btn active" data-filter="all">All (<span
+                  id="task-cnt-all">0</span>)</button>
+              <button type="button" class="task-pill-btn" data-filter="pending">Pending (<span
+                  id="task-cnt-pending">0</span>)</button>
+              <button type="button" class="task-pill-btn" data-filter="completed">Completed (<span
+                  id="task-cnt-completed">0</span>)</button>
+              <button type="button" class="task-pill-btn" data-filter="high">High Priority (<span
+                  id="task-cnt-high">0</span>)</button>
+            </div>
+            <div class="task-search-wrapper">
+              <input type="text" id="task-search-input" class="form-control" placeholder="🔍 Search tasks..."
+                style="padding: 0.35rem 0.65rem; font-size: 0.85rem; width: 220px;">
+            </div>
+          </div>
+
+          <div id="tasks-list-container" class="tasks-list-container" style="margin-top: 1rem;">
+            <!-- Dynamically populated tasks -->
+          </div>
+        </div>
+
+      </section>
+
+
+      <!-- ===================================================================
+           VIEW 2: CLASSROOM GRADEBOOK & COHORT ROSTER
+           =================================================================== -->
+      <section id="roster-panel" class="view-panel" role="tabpanel" aria-labelledby="tab-roster">
+
+        <!-- Cohort Statistical Metrics Banner -->
+        <div class="roster-stats-banner">
+          <div class="roster-stat-card">
+            <div class="label">Total Students</div>
+            <div class="val" id="cohort-count">0</div>
+          </div>
+          <div class="roster-stat-card">
+            <div class="label">Class Average</div>
+            <div class="val" id="cohort-avg">0.0%</div>
+          </div>
+          <div class="roster-stat-card">
+            <div class="label">Class Median</div>
+            <div class="val" id="cohort-median">0.0%</div>
+          </div>
+          <div class="roster-stat-card">
+            <div class="label">Pass Rate</div>
+            <div class="val" id="cohort-pass-rate">0.0%</div>
+          </div>
+          <div class="roster-stat-card">
+            <div class="label">Top Performer</div>
+            <div class="val" id="cohort-top-scorer" style="font-size: 1.15rem; line-height: 1.3;">-</div>
+          </div>
+        </div>
+
+        <!-- Grade Distribution Histogram Card -->
+        <div class="card" style="margin-bottom: 1.5rem;">
+          <div class="card-header">
+            <div>
+              <h3 class="card-title">📈 Cohort Grade Distribution Histogram</h3>
+              <p class="card-subtitle">Visual breakdown of student performance across all grade tiers</p>
+            </div>
+          </div>
+          <div class="histogram-container" id="histogram-bars">
+            <!-- Histogram bars rendered dynamically -->
+          </div>
+        </div>
+
+        <!-- Classroom Table & Management Card -->
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h3 class="card-title">👥 Student Roster & Gradebook</h3>
+              <p class="card-subtitle">Manage class records, view ranks, and batch generate report cards</p>
+            </div>
+
+            <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+              <input type="text" id="roster-search-input" class="form-control" style="width: 220px;"
+                placeholder="🔍 Search student or roll...">
+              <button type="button" class="btn btn-outline btn-sm" id="import-csv-btn">
+                📂 Import CSV
+              </button>
+              <button type="button" class="btn btn-outline btn-sm" id="export-csv-btn">
+                📊 Export CSV
+              </button>
+              <button type="button" class="btn btn-outline btn-sm" id="batch-print-btn">
+                🖨️ Batch Print All Cards
+              </button>
+              <button type="button" class="btn btn-primary btn-sm" id="add-student-roster-btn">
+                ➕ Add Student
+              </button>
+            </div>
+          </div>
+
+          <div class="table-responsive">
+            <table class="roster-table">
+              <thead>
+                <tr>
+                  <th style="width: 8%; text-align: center;">Rank</th>
+                  <th style="width: 28%;">Student Full Name</th>
+                  <th style="width: 14%;">Roll Number</th>
+                  <th style="width: 16%;">Student ID (login)</th>
+                  <th style="width: 10%; text-align: center;">Percentage</th>
+                  <th style="width: 8%; text-align: center;">Grade</th>
+                  <th style="width: 10%; text-align: center;">Status</th>
+                  <th style="width: 12%; text-align: right;">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="roster-table-body">
+                <!-- Populated dynamically -->
+              </tbody>
+            </table>
+          </div>
+
+        </div>
+
+      </section>
+
+
+      <!-- ===================================================================
+           VIEW 3: OFFICIAL REPORT CARD SHEET (Multi-Template & Anti-Tamper)
+           =================================================================== -->
+      <section id="report-card-panel" class="view-panel" role="tabpanel" aria-labelledby="tab-report">
+
+        <!-- Report Card Customization & Actions Toolbar -->
+        <div class="preset-toolbar no-print" style="margin-bottom: 1.5rem;">
+          <div class="preset-group">
+            <button type="button" class="btn btn-outline" id="rc-back-btn">
+              ← Edit Marks
+            </button>
+
+            <!-- Template Selector -->
+            <label style="font-size: 0.8rem; font-weight: 700; margin-left: 0.5rem;">Template:</label>
+            <select id="template-select-dropdown" class="form-control"
+              style="width: auto; padding: 0.35rem 0.65rem; font-size: 0.8rem;">
+              <option value="ivy">🏛️ Ivy Prestige (Classic Navy/Gold)</option>
+              <option value="modern">🏢 Modern Executive (Minimalist)</option>
+              <option value="stem">🔬 STEM Apex (Tech Accent)</option>
+            </select>
+
+            <!-- Remarks Tone Selector -->
+            <label id="rc-tone-label" style="font-size: 0.8rem; font-weight: 700; margin-left: 0.5rem;">Comment Tone:</label>
+            <select id="remarks-tone-dropdown" class="form-control"
+              style="width: auto; padding: 0.35rem 0.65rem; font-size: 0.8rem;">
+              <option value="balanced">Balanced & Constructive</option>
+              <option value="encouraging">Encouraging & Inspiring</option>
+              <option value="rigorous">Rigorous Academic</option>
+            </select>
+          </div>
+
+          <div class="preset-group">
+            <button type="button" class="btn btn-outline btn-sm" id="open-teacher-sig-btn">
+              ✍️ Teacher Signature
+            </button>
+            <button type="button" class="btn btn-outline btn-sm" id="open-principal-sig-btn">
+              ✍️ Principal Signature
+            </button>
+            <button type="button" class="btn btn-outline btn-sm" id="rc-copy-btn">
+              📋 Copy Summary
+            </button>
+            <button type="button" class="btn btn-outline btn-sm" id="rc-export-json-btn">
+              💾 JSON Backup
+            </button>
+            <button type="button" class="btn btn-outline btn-sm" id="rc-restore-json-btn" title="Replace the current class with a saved JSON backup">
+              ♻️ Restore JSON
+            </button>
+            <button type="button" class="btn btn-primary btn-sm" id="rc-print-btn">
+              🖨️ Print / Save as PDF
+            </button>
+          </div>
+        </div>
+
+        <!-- The Report Card Certificate -->
+        <div class="report-card-wrapper tpl-ivy" id="printable-report-card">
+
+          <!-- Header -->
+          <div class="rc-header">
+            <div class="rc-school-emblem">🏛️</div>
+            <h2 class="rc-school-name" id="rc-disp-school">Apex International Academy</h2>
+            <div class="rc-school-motto" id="rc-disp-motto">Excellence in Knowledge & Character</div>
+            <p class="rc-card-subtitle">Official Student Academic Performance & Grade Report</p>
+            <div class="rc-term-badge" id="rc-disp-term">Fall Semester Final Examination</div>
+          </div>
+
+          <!-- Student Bio Grid -->
+          <div class="rc-bio-grid">
+            <div class="rc-bio-item">
+              <span class="rc-bio-label">Student Name</span>
+              <span class="rc-bio-val" id="rc-disp-name">-</span>
+            </div>
+            <div class="rc-bio-item">
+              <span class="rc-bio-label">Roll / Candidate ID</span>
+              <span class="rc-bio-val" id="rc-disp-roll">-</span>
+            </div>
+            <div class="rc-bio-item">
+              <span class="rc-bio-label">Class / Cohort</span>
+              <span class="rc-bio-val" id="rc-disp-class">-</span>
+            </div>
+            <div class="rc-bio-item">
+              <span class="rc-bio-label">Attendance Record</span>
+              <span class="rc-bio-val" id="rc-disp-attendance">Not recorded</span>
+            </div>
+          </div>
+
+          <!-- Academic Marks Table -->
+          <table class="rc-table">
+            <thead>
+              <tr>
+                <th style="width: 7%; text-align: center;">#</th>
+                <th style="width: 40%;">Subject Course Description</th>
+                <th style="width: 13%; text-align: center;">Max Marks</th>
+                <th style="width: 14%; text-align: center;">Marks Obtained</th>
+                <th style="width: 13%; text-align: center;">Percentage</th>
+                <th style="width: 13%; text-align: center;">Grade</th>
+              </tr>
+            </thead>
+            <tbody id="rc-table-body">
+              <!-- Dynamically populated -->
+            </tbody>
+            <tfoot>
+              <tr class="rc-table-total-row">
+                <td colspan="2" style="text-align: right; padding-right: 1.5rem;">GRAND TOTAL:</td>
+                <td style="text-align: center;" id="rc-total-max">0</td>
+                <td style="text-align: center;" id="rc-total-obtained">0</td>
+                <td style="text-align: center;" id="rc-total-percentage">—</td>
+                <td style="text-align: center;" id="rc-total-grade">-</td>
+              </tr>
+            </tfoot>
+          </table>
+
+          <!-- Performance Metric Tiles -->
+          <div class="rc-summary-strip">
+            <div class="rc-summary-card">
+              <div class="label">Overall Percentage</div>
+              <div class="val" id="rc-summary-pct" style="color: var(--primary-text);">—</div>
+            </div>
+            <div class="rc-summary-card">
+              <div class="label">Weighted GPA</div>
+              <div class="val" id="rc-summary-gpa">—</div>
+            </div>
+            <div class="rc-summary-card">
+              <div class="label">Cumulative Grade</div>
+              <div class="val" id="rc-summary-grade">-</div>
+            </div>
+            <div class="rc-summary-card">
+              <div class="label">Final Academic Result</div>
+              <div class="val" id="rc-summary-status" style="font-size: 1.1rem;">—</div>
+            </div>
+          </div>
+
+          <!-- Challenge Insights Section on Report Card -->
+          <div class="rc-challenge-section">
+            <div class="rc-insight-card strongest">
+              <div class="rc-insight-title">
+                <span>🌟</span> Highest Proficiency (Strongest Subject)
+              </div>
+              <div class="rc-insight-subject" id="rc-strongest-sub">-</div>
+              <p class="rc-insight-text" id="rc-strongest-text">-</p>
+            </div>
+
+            <div class="rc-insight-card weakest">
+              <div class="rc-insight-title">
+                <span>🎯</span> Priority Growth Area (Weakest Subject)
+              </div>
+              <div class="rc-insight-subject" id="rc-weakest-sub">-</div>
+              <p class="rc-insight-text" id="rc-weakest-text">-</p>
+            </div>
+          </div>
+
+          <!-- Teacher Remarks Box -->
+          <div class="rc-remarks-box">
+            <div class="rc-remarks-title">Faculty Evaluative Assessment:</div>
+            <p class="rc-remarks-text" id="rc-teacher-remarks">
+              "Demonstrates commendable understanding and consistent academic ethics."
+            </p>
+          </div>
+
+          <!-- Official Signatures & Anti-Tamper Verification Footer -->
+          <div class="rc-footer-area">
+            <!-- Dynamic Anti-Tamper QR Code -->
+            <div class="rc-qr-stamp">
+              <div class="rc-qr-code-svg" id="rc-qr-container">
+                <!-- Injected QR SVG -->
+              </div>
+              <div class="rc-qr-verif-code" id="rc-verif-code">—</div>
+            </div>
+
+            <!-- Signature Lines -->
+            <div class="rc-signatures">
+              <div>
+                <div id="rc-teacher-sig-slot"></div>
+                <div class="rc-sig-line"></div>
+                <div class="rc-sig-label">Class Faculty</div>
+                <div class="rc-sig-name" id="rc-teacher-name-disp">—</div>
+              </div>
+              <div>
+                <div id="rc-principal-sig-slot"></div>
+                <div class="rc-sig-line"></div>
+                <div class="rc-sig-label">Principal / Dean</div>
+                <div class="rc-sig-name" id="rc-principal-name-disp">—</div>
+              </div>
+              <div>
+                <div style="height: 45px;"></div>
+                <div class="rc-sig-line"></div>
+                <div class="rc-sig-label">Parent / Guardian Signature</div>
+                <div class="rc-sig-name" id="rc-disp-date">November 14, 2026</div>
+              </div>
+            </div>
+          </div>
+
+        </div>
+
+      </section>
+
+
+      <!-- ===================================================================
+           VIEW 4: EDUCATIONAL LEARNING LAB & ARCHITECTURAL GUIDE
+           =================================================================== -->
+      <section id="learning-panel" class="view-panel" role="tabpanel" aria-labelledby="tab-learn">
+        <div style="max-width: 900px; margin: 0 auto;">
+
+          <div style="margin-bottom: 2rem; text-align: center;">
+            <h2 style="font-size: 1.8rem; font-weight: 800; margin-bottom: 0.5rem;">
+              🎓 Educational Engineering & AI Prompting Guide
+            </h2>
+            <p style="color: var(--text-muted); font-size: 0.95rem;">
+              Direct pedagogical alignment with the project learning objectives and real-world system architecture.
+            </p>
+          </div>
+
+          <!-- Pillar 1 -->
+          <div class="learn-card">
+            <span class="learn-tag">Pillar 1</span>
+            <h3 style="font-size: 1.2rem; font-weight: 700; margin-bottom: 0.5rem;">
+              1. Writing Detailed Prompts for AI Coding Tools
+            </h3>
+            <p style="color: var(--text-muted); margin-bottom: 0.85rem;">
+              Vague prompts produce toy applications. Enterprise-grade prompts enforce type safety, mathematical edge
+              cases, and separation of concerns.
+            </p>
+            <div class="code-snippet">
+Master Prompt Blueprint:
+"Architect a production-grade Student Grade & Report Card platform:
+1. Module 1 (calculator.js): Support weighted GPAs, configurable grading scales
+(US 4.0, CBSE 10-point, UK Honours), and cohort analytics (mean, median, histogram).
+2. Module 2 (validator.js): Defensive parser handling CSV rosters and numerical bounds.
+3. Module 3 (cloud-auth.js): Supabase accounts, e-mailed confirmation and reset links,
+multi-role access, and password reset workflows.
+4. Module 4 (Challenge Feature): O(N) detection of strongest & weakest subjects,
+computing score deficits and tailored 30-min recovery action plans."
+            </div>
+          </div>
+
+          <!-- Pillar 2 -->
+          <div class="learn-card">
+            <span class="learn-tag">Pillar 2</span>
+            <h3 style="font-size: 1.2rem; font-weight: 700; margin-bottom: 0.5rem;">
+              2. Validating Inputs & Defensive Error Handling
+            </h3>
+            <p style="color: var(--text-muted); margin-bottom: 0.85rem;">
+              How this application safeguards against invalid data:
+            </p>
+            <ul style="padding-left: 1.5rem; color: var(--text-muted); line-height: 1.8; font-size: 0.875rem;">
+              <li><strong>Zero-Division Guard:</strong> Evaluates <code>(obtained / max) * 100</code> only when
+                <code>max &gt; 0</code>; defaults to 0 otherwise.</li>
+              <li><strong>Boundary Enforcements:</strong> Rejects negative marks (<code>obtained &lt; 0</code>) and
+                impossible scores (<code>obtained &gt; max</code>).</li>
+              <li><strong>Password Complexity:</strong> Enforces minimum 8 characters, uppercase, numbers, and symbols
+                with live visual strength bars.</li>
+              <li><strong>E-mailed Link Validation:</strong> Each confirmation or reset link is a single-use token
+                that expires after one hour and cannot be replayed.</li>
+            </ul>
+          </div>
+
+          <!-- Pillar 3 -->
+          <div class="learn-card">
+            <span class="learn-tag">Pillar 3</span>
+            <h3 style="font-size: 1.2rem; font-weight: 700; margin-bottom: 0.5rem;">
+              3. Implementing Conditions, Loops, Functions & Calculations
+            </h3>
+            <div class="code-snippet">
+// Weighted Cumulative GPA Calculation
+function calculateWeightedGPA(evaluatedSubjects) {
+let totalPoints = 0;
+let totalCredits = 0;
+for (const s of evaluatedSubjects) {
+totalPoints += s.gpa * s.credits;
+totalCredits += s.credits;
+}
+return totalCredits &gt; 0 ? (totalPoints / totalCredits) : 0.0;
+}
+            </div>
+          </div>
+
+          <!-- Pillar 4: Challenge Breakdown -->
+          <div class="learn-card">
+            <span class="learn-tag" style="background: var(--warning-bg); color: var(--warning-text);">Challenge Deep
+              Dive</span>
+            <h3 style="font-size: 1.2rem; font-weight: 700; margin-bottom: 0.5rem;">
+              4. Challenge Feature: Strongest & Weakest Diagnostics
+            </h3>
+            <p style="color: var(--text-muted); margin-bottom: 0.85rem;">
+              Beyond identifying highest and lowest marks, this real-world implementation computes:
+            </p>
+            <ul style="padding-left: 1.5rem; color: var(--text-muted); line-height: 1.8; font-size: 0.875rem;">
+              <li><strong>Target Deficit:</strong> Exact percentage needed to cross into the next letter grade tier.
+              </li>
+              <li><strong>Personal Mean Deviation (&Delta;):</strong> Compares subject scores against the student's
+                personal overall percentage.</li>
+              <li><strong>Multi-Subject Ties:</strong> Correctly recognizes when multiple subjects tie for top or bottom
+                positions.</li>
+            </ul>
+          </div>
+
+          <!-- Pillar 5: Multi-Tenant Account Sandboxing -->
+          <div class="learn-card">
+            <span class="learn-tag" style="background: rgba(99, 102, 241, 0.15); color: #6366f1;">Pillar 5</span>
+            <h3 style="font-size: 1.2rem; font-weight: 700; margin-bottom: 0.5rem;">
+              5. Multi-Tenant Account Sandboxing & Task Isolation
+            </h3>
+            <p style="color: var(--text-muted); margin-bottom: 0.85rem;">
+              Naive apps leak data across accounts through shared local stores. This system enforces strict user
+              sandboxing:
+            </p>
+            <ul style="padding-left: 1.5rem; color: var(--text-muted); line-height: 1.8; font-size: 0.875rem;">
+              <li><strong>Zero Cross-Account Leakage:</strong> Every user account is sandboxed under
+                <code>gradeapp_sandbox_usr_&lt;id&gt;</code>.</li>
+              <li><strong>Account-Bound Study Tasks:</strong> Users track personal academic goals, homework, and
+                recovery tasks isolated to their login.</li>
+              <li><strong>1-Click Diagnostic Actions:</strong> Directly convert weakest subject insights into
+                account-saved action tasks.</li>
+            </ul>
+          </div>
+
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <!-- =========================================================================
+       MODAL 1: AUTHENTICATION GATEWAY (LOGIN, REGISTER, OTP, FORGOT PASSWORD)
+       ========================================================================= -->
+  <div class="modal-backdrop" id="auth-modal" role="dialog" aria-modal="true" aria-labelledby="auth-modal-title">
+    <div class="modal-window auth-hero-modal">
+      <div class="modal-header">
+        <h3 class="card-title" id="auth-modal-title">🔐 Academic Security Portal</h3>
+        <button type="button" class="btn btn-outline btn-sm" id="close-auth-modal-btn">✕</button>
+      </div>
+
+      <div class="modal-body">
+
+        <!-- Shown when js/supabase-config.js has no project yet: cloud sign-up and recovery need it -->
+        <div id="cloud-config-banner" role="status"
+          style="display: none; padding: 0.7rem 0.9rem; border-radius: var(--radius-md); font-size: 0.78rem; margin-bottom: 0.9rem; background: var(--warning-bg, #fff7ed); border: 1px solid var(--warning-border, #fdba74); color: var(--warning-text, #9a3412);">
+        </div>
+
+        <!-- Auth Navigation Tabs -->
+        <div class="auth-nav-tabs" id="auth-nav-tabs">
+          <button type="button" class="auth-nav-btn active" id="auth-tab-signin" data-subpanel="auth-sub-signin">
+            Sign In
+          </button>
+          <button type="button" class="auth-nav-btn" id="auth-tab-student" data-subpanel="auth-sub-student">
+            Student ID
+          </button>
+          <button type="button" class="auth-nav-btn" id="auth-tab-signup" data-subpanel="auth-sub-signup">
+            Create Account
+          </button>
+        </div>
+
+        <!-- Alert Banner for Auth Feedback -->
+        <div id="auth-alert-box"
+          style="display: none; padding: 0.75rem 1rem; border-radius: var(--radius-md); font-size: 0.825rem; margin-bottom: 1rem;">
+        </div>
+
+        <!-- SUBPANEL 1: SIGN IN (LOGIN) -->
+        <div id="auth-sub-signin" class="auth-subpanel">
+
+          <form id="signin-form">
+            <div class="form-group" style="margin-bottom: 0.85rem;">
+              <label class="form-label" for="signin-email">Email Address</label>
+              <input type="email" id="signin-email" class="form-control" placeholder="name@institution.edu"
+                autocomplete="username" maxlength="254" autocapitalize="none" spellcheck="false" required>
+            </div>
+
+            <div class="form-group" style="margin-bottom: 0.85rem;">
+              <div style="display: flex; justify-content: space-between; align-items: center;">
+                <label class="form-label" for="signin-password" style="margin: 0;">Password</label>
+                <a href="#" id="link-forgot-password"
+                  style="font-size: 0.75rem; color: var(--primary-text); text-decoration: none; font-weight: 600;">Forgot
+                  Password?</a>
+              </div>
+              <div class="password-input-wrapper">
+                <input type="password" id="signin-password" class="form-control" placeholder="••••••••"
+                  autocomplete="current-password" maxlength="1024" required>
+                <button type="button" class="password-toggle-btn" data-target="signin-password"
+                  title="Show/Hide Password">👁️</button>
+              </div>
+            </div>
+
+            <div style="display: flex; align-items: center; justify-content: space-between; margin: 1rem 0;">
+              <label
+                style="display: flex; align-items: center; gap: 0.4rem; font-size: 0.8rem; cursor: pointer; color: var(--text-muted);">
+                <input type="checkbox" id="signin-remember" checked>
+                <span>Remember this device</span>
+              </label>
+            </div>
+
+            <button type="submit" class="btn btn-primary" style="width: 100%; padding: 0.7rem;" id="signin-submit-btn">
+              Sign In to Grade Studio →
+            </button>
+          </form>
+
+        </div>
+
+        <!-- SUBPANEL 1b: STUDENT SIGN-IN (the ID and password a teacher created) -->
+        <div id="auth-sub-student" class="auth-subpanel" style="display: none;">
+          <p class="auth-hint">
+            Your teacher creates your student ID. Enter it with the password your teacher gave you to open your report
+            card. Students can read their own report here and change their password; nothing else can be changed.
+            If you forget your password, ask your teacher to reset it: a student ID has no e-mail address.
+          </p>
+
+          <form id="student-signin-form">
+            <div class="form-group" style="margin-bottom: 0.85rem;">
+              <label class="form-label" for="student-login-id">Student ID</label>
+              <input type="text" id="student-login-id" class="form-control" placeholder="APX-XXXX-XXXX"
+                autocomplete="username" maxlength="20" autocapitalize="characters" spellcheck="false" required>
+            </div>
+
+            <div class="form-group" style="margin-bottom: 0.85rem;">
+              <label class="form-label" for="student-password">Password</label>
+              <div class="password-input-wrapper">
+                <input type="password" id="student-password" class="form-control" autocomplete="current-password"
+                  maxlength="1024" required>
+                <button type="button" class="password-toggle-btn" data-target="student-password"
+                  title="Show/Hide Password">👁️</button>
+              </div>
+            </div>
+
+            <div style="display: flex; align-items: center; justify-content: space-between; margin: 1rem 0;">
+              <label
+                style="display: flex; align-items: center; gap: 0.4rem; font-size: 0.8rem; cursor: pointer; color: var(--text-muted);">
+                <input type="checkbox" id="student-remember" checked>
+                <span>Remember this device</span>
+              </label>
+            </div>
+
+            <button type="submit" class="btn btn-primary" style="width: 100%; padding: 0.7rem;" id="student-signin-submit-btn">
+              Open My Report Card →
+            </button>
+          </form>
+        </div>
+
+        <!-- SUBPANEL 2: CREATE ACCOUNT (SIGN UP) -->
+        <div id="auth-sub-signup" class="auth-subpanel" style="display: none;">
+          <form id="signup-form">
+            <div class="form-group" style="margin-bottom: 0.75rem;">
+              <label class="form-label" for="signup-name">Full Name <span class="req">*</span></label>
+              <input type="text" id="signup-name" class="form-control" placeholder="e.g. Dr. Jordan Reed"
+                autocomplete="name" minlength="2" maxlength="120" required>
+            </div>
+
+            <div class="form-group" style="margin-bottom: 0.75rem;">
+              <label class="form-label" for="signup-email">Official Institutional Email <span
+                  class="req">*</span></label>
+              <input type="email" id="signup-email" class="form-control" placeholder="jordan.reed@university.edu"
+                autocomplete="email" maxlength="254" autocapitalize="none" spellcheck="false" required>
+            </div>
+
+            <div class="form-grid-2" style="margin-bottom: 0.75rem;">
+              <div class="form-group">
+                <label class="form-label" for="signup-role">Role</label>
+                <select id="signup-role" class="form-control">
+                  <option value="faculty">Faculty / Teacher</option>
+                  <option value="admin">Administrator</option>
+                </select>
+                <small class="form-hint">Students do not create accounts. Their teacher creates a student ID for them.</small>
+              </div>
+              <div class="form-group" id="signup-inst-group">
+                <label class="form-label" for="signup-inst">Institution</label>
+                <input type="text" id="signup-inst" class="form-control" value="Apex International Academy"
+                  autocomplete="organization" maxlength="120">
+              </div>
+            </div>
+
+            <div class="form-group" style="margin-bottom: 0.75rem;">
+              <label class="form-label" for="signup-password">Password (8+ characters) <span class="req">*</span></label>
+              <div class="password-input-wrapper">
+                <input type="password" id="signup-password" class="form-control" placeholder="Create strong password"
+                  autocomplete="new-password" minlength="8" maxlength="128" required>
+                <button type="button" class="password-toggle-btn" data-target="signup-password">👁️</button>
+              </div>
+              <!-- Live Password Strength Meter -->
+              <div class="password-strength-container">
+                <div class="password-strength-bar">
+                  <div class="password-strength-fill" id="signup-pw-fill"></div>
+                </div>
+                <div class="password-strength-label">
+                  <span>Strength: <strong id="signup-pw-label">None</strong></span>
+                  <span style="font-size: 0.68rem;">Use letters, digits, & symbols</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="form-group" style="margin-bottom: 1rem;">
+              <label class="form-label" for="signup-confirm-password">Confirm Password <span
+                  class="req">*</span></label>
+              <div class="password-input-wrapper">
+                <input type="password" id="signup-confirm-password" class="form-control" placeholder="Re-enter password"
+                  autocomplete="new-password" maxlength="128" required>
+                <button type="button" class="password-toggle-btn" data-target="signup-confirm-password">👁️</button>
+              </div>
+            </div>
+
+            <button type="submit" class="btn btn-primary" style="width: 100%; padding: 0.7rem;" id="signup-submit-btn">
+              Create Account & Send Link →
+            </button>
+          </form>
+        </div>
+
+        <!-- SUBPANEL 3: PASSWORD RECOVERY, STEP 1 OF 2 - REQUEST A RESET LINK -->
+        <div id="auth-sub-forgot" class="auth-subpanel" style="display: none;">
+          <div style="text-align: center; margin-bottom: 1rem;">
+            <div style="font-size: 2rem;">✉️</div>
+            <h4 style="font-size: 1.1rem; font-weight: 800;">Reset your password</h4>
+            <p style="font-size: 0.8rem; color: var(--text-muted);">Step 1 of 2: enter the email address of your account. We e-mail you a reset link.</p>
+          </div>
+          <form id="forgot-form">
+            <div class="form-group" style="margin-bottom: 1rem;">
+              <label class="form-label" for="forgot-email">Email Address</label>
+              <input type="email" id="forgot-email" class="form-control" placeholder="name@institution.edu"
+                autocomplete="username" maxlength="254" autocapitalize="none" spellcheck="false" required>
+            </div>
+            <button type="submit" class="btn btn-primary" style="width: 100%; padding: 0.7rem;" id="forgot-submit-btn">
+              Send Reset Link →
+            </button>
+            <div style="text-align: center; margin-top: 1rem;">
+              <a href="#" class="back-to-signin-link"
+                style="font-size: 0.8rem; color: var(--text-muted); text-decoration: none;">← Back to Sign In</a>
+            </div>
+          </form>
+        </div>
+
+        <!-- SUBPANEL 4: CHECK YOUR EMAIL - sign-up or reset link (nothing to type) -->
+        <div id="auth-sub-otp" class="auth-subpanel" style="display: none;">
+          <div style="text-align: center; margin-bottom: 1rem;">
+            <div style="font-size: 2rem;">📧</div>
+            <h4 style="font-size: 1.1rem; font-weight: 800;">Check your email</h4>
+            <p style="font-size: 0.8rem; color: var(--text-muted); margin-top: 0.2rem;" id="otp-instruction-text">
+              Open the link in the email we sent you.
+            </p>
+          </div>
+
+          <div style="display: flex; gap: 0.5rem; justify-content: center; flex-wrap: wrap; margin-top: 0.85rem;">
+            <button type="button" class="btn btn-outline btn-sm" id="btn-resend-otp">📨 Send a new link</button>
+            <button type="button" class="btn btn-outline btn-sm" id="btn-otp-change-email">✏️ Change email</button>
+          </div>
+
+          <div style="text-align: center; margin-top: 1rem;">
+            <a href="#" class="back-to-signin-link"
+              style="font-size: 0.8rem; color: var(--text-muted); text-decoration: none;">← Back to sign in</a>
+          </div>
+        </div>
+
+        <!-- SUBPANEL 5: PASSWORD RECOVERY, STEP 2 OF 2 - NEW PASSWORD (after the reset link) -->
+        <div id="auth-sub-reset" class="auth-subpanel" style="display: none;">
+          <div style="text-align: center; margin-bottom: 1rem;">
+            <div style="font-size: 2rem;">🔑</div>
+            <h4 style="font-size: 1.1rem; font-weight: 800;">Choose a new password</h4>
+            <p style="font-size: 0.8rem; color: var(--text-muted);">Step 2 of 2: at least 8 characters, with a letter and a number.</p>
+          </div>
+
+          <form id="reset-password-form">
+            <div class="form-group" style="margin-bottom: 0.85rem;">
+              <label class="form-label" for="reset-new-password">New Password</label>
+              <div class="password-input-wrapper">
+                <input type="password" id="reset-new-password" class="form-control" placeholder="New strong password"
+                  autocomplete="new-password" minlength="8" maxlength="128" required>
+                <button type="button" class="password-toggle-btn" data-target="reset-new-password" aria-label="Show or hide new password">👁️</button>
+              </div>
+              <div class="password-strength-container">
+                <div class="password-strength-bar"><div class="password-strength-fill" id="reset-pw-fill"></div></div>
+                <div class="password-strength-label"><span>Strength: <strong id="reset-pw-label">None</strong></span></div>
+              </div>
+            </div>
+
+            <div class="form-group" style="margin-bottom: 1.25rem;">
+              <label class="form-label" for="reset-confirm-password">Confirm New Password</label>
+              <div class="password-input-wrapper">
+                <input type="password" id="reset-confirm-password" class="form-control"
+                  placeholder="Re-enter new password" autocomplete="new-password" maxlength="128" required>
+                <button type="button" class="password-toggle-btn" data-target="reset-confirm-password" aria-label="Show or hide confirmation">👁️</button>
+              </div>
+            </div>
+
+            <button type="submit" class="btn btn-primary" style="width: 100%; padding: 0.7rem;" id="reset-submit-btn">
+              Update Password →
+            </button>
+            <div style="text-align: center; margin-top: 1rem;">
+              <a href="#" class="back-to-signin-link"
+                style="font-size: 0.8rem; color: var(--text-muted); text-decoration: none;">← Back to Sign In</a>
+            </div>
+          </form>
+        </div>
+
+        <!-- ACCOUNT: change password (cloud accounts) -->
+        <div id="auth-sub-change" class="auth-subpanel" style="display: none;">
+          <div style="text-align: center; margin-bottom: 1rem;">
+            <div style="font-size: 2rem;">🔑</div>
+            <h4 style="font-size: 1.1rem; font-weight: 800;">Change your password</h4>
+            <p style="font-size: 0.8rem; color: var(--text-muted);">Enter your current password to confirm it is you.</p>
+          </div>
+          <form id="change-password-form">
+            <div class="form-group" style="margin-bottom: 0.85rem;">
+              <label class="form-label" for="change-current-password">Current password</label>
+              <div class="password-input-wrapper">
+                <input type="password" id="change-current-password" class="form-control" autocomplete="current-password" maxlength="1024" required>
+                <button type="button" class="password-toggle-btn" data-target="change-current-password" aria-label="Show or hide password">👁️</button>
+              </div>
+            </div>
+            <div class="form-group" style="margin-bottom: 0.85rem;">
+              <label class="form-label" for="change-new-password">New password</label>
+              <div class="password-input-wrapper">
+                <input type="password" id="change-new-password" class="form-control" autocomplete="new-password" minlength="8" maxlength="128" required>
+                <button type="button" class="password-toggle-btn" data-target="change-new-password" aria-label="Show or hide new password">👁️</button>
+              </div>
+            </div>
+            <div class="form-group" style="margin-bottom: 1.25rem;">
+              <label class="form-label" for="change-confirm-password">Confirm new password</label>
+              <div class="password-input-wrapper">
+                <input type="password" id="change-confirm-password" class="form-control" autocomplete="new-password" maxlength="128" required>
+                <button type="button" class="password-toggle-btn" data-target="change-confirm-password" aria-label="Show or hide confirmation">👁️</button>
+              </div>
+            </div>
+            <button type="submit" class="btn btn-primary" style="width: 100%; padding: 0.7rem;" id="change-submit-btn">Change password →</button>
+            <div style="text-align: center; margin-top: 1rem;">
+              <a href="#" class="back-to-signin-link"
+                style="font-size: 0.8rem; color: var(--text-muted); text-decoration: none;">← Cancel</a>
+            </div>
+          </form>
+        </div>
+
+        <!-- ACCOUNT: delete the cloud account -->
+        <div id="auth-sub-delete" class="auth-subpanel" style="display: none;">
+          <div style="text-align: center; margin-bottom: 1rem;">
+            <div style="font-size: 2rem;">🗑️</div>
+            <h4 style="font-size: 1.1rem; font-weight: 800;">Delete your account</h4>
+            <p style="font-size: 0.8rem; color: var(--text-muted);">This permanently deletes your cloud sign-in and the gradebook stored in this browser. It cannot be undone.</p>
+          </div>
+          <form id="delete-account-form">
+            <div class="form-group" style="margin-bottom: 0.85rem;">
+              <label class="form-label" for="delete-password">Your password</label>
+              <input type="password" id="delete-password" class="form-control" autocomplete="current-password" maxlength="1024" required>
+            </div>
+            <div class="form-group" style="margin-bottom: 1.1rem;">
+              <label class="form-label" for="delete-confirm-text">Type DELETE to confirm</label>
+              <input type="text" id="delete-confirm-text" class="form-control" autocomplete="off" maxlength="6" required>
+            </div>
+            <button type="submit" class="btn btn-danger" style="width: 100%; padding: 0.7rem;" id="delete-submit-btn">Permanently delete account</button>
+            <div style="text-align: center; margin-top: 1rem;">
+              <a href="#" class="back-to-signin-link"
+                style="font-size: 0.8rem; color: var(--text-muted); text-decoration: none;">← Cancel</a>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================================
+       MODAL: STUDENT LOGIN CREDENTIALS (shown once, after a login is created or its password reset)
+       ========================================================================= -->
+  <div class="modal-backdrop" id="login-credentials-modal" role="dialog" aria-modal="true" aria-labelledby="login-credentials-title">
+    <div class="modal-window" style="max-width: 460px;">
+      <div class="modal-header">
+        <h3 class="card-title" id="login-credentials-title">🔑 Student login</h3>
+        <button type="button" class="btn btn-outline btn-sm" id="login-credentials-close">✕</button>
+      </div>
+      <div class="modal-body">
+        <p class="auth-hint" id="login-credentials-intro"></p>
+        <div class="credential-row">
+          <span class="form-label">Student ID</span>
+          <code class="credential-value" id="login-credentials-id"></code>
+        </div>
+        <div class="credential-row">
+          <span class="form-label">Temporary password</span>
+          <code class="credential-value" id="login-credentials-password"></code>
+        </div>
+        <p class="credential-warning">
+          Give these to the student now. The password is shown only once: it is not stored anywhere, so if it is lost,
+          reset it here and give the new one to the student.
+        </p>
+      </div>
+      <div class="modal-footer" style="justify-content: space-between;">
+        <button type="button" class="btn btn-outline" id="login-credentials-copy">📋 Copy</button>
+        <button type="button" class="btn btn-primary" id="login-credentials-done">Done</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================================
+       MODAL 2: INSTITUTION & GRADING SETTINGS
+       ========================================================================= -->
+  <div class="modal-backdrop" id="settings-modal" role="dialog" aria-modal="true" aria-labelledby="cfg-title">
+    <div class="modal-window">
+      <div class="modal-header">
+        <h3 class="card-title" id="cfg-title">⚙️ Institution & Academic Configuration</h3>
+        <button type="button" class="btn btn-outline btn-sm" id="close-settings-modal-btn">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-grid-2">
+          <div class="form-group">
+            <label class="form-label" for="cfg-school-name">School / University Name</label>
+            <input type="text" id="cfg-school-name" class="form-control" value="Apex International Academy">
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="cfg-school-motto">Institution Motto</label>
+            <input type="text" id="cfg-school-motto" class="form-control" value="Excellence in Knowledge & Character">
+          </div>
+        </div>
+
+        <div class="form-grid-2" style="margin-top: 0.85rem;">
+          <div class="form-group">
+            <label class="form-label" for="cfg-class-name">Class / Cohort Name</label>
+            <input type="text" id="cfg-class-name" class="form-control" value="Grade 11 - STEM Cohort">
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="cfg-term">Academic Term</label>
+            <input type="text" id="cfg-term" class="form-control" value="Fall Semester Final Examination">
+          </div>
+        </div>
+
+        <div class="form-grid-2" style="margin-top: 0.85rem;">
+          <div class="form-group">
+            <label class="form-label" for="cfg-teacher-name">Class Faculty Name</label>
+            <input type="text" id="cfg-teacher-name" class="form-control" value="" placeholder="e.g. Jordan Reed">
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="cfg-principal-name">Principal / Dean Name</label>
+            <input type="text" id="cfg-principal-name" class="form-control" value="" placeholder="e.g. Dr. Sam Patel">
+          </div>
+        </div>
+
+        <div class="form-grid-2" style="margin-top: 0.85rem;">
+          <div class="form-group">
+            <label class="form-label" for="cfg-grading-system">Grading Scale System</label>
+            <select id="cfg-grading-system" class="form-control">
+              <option value="standard">Standard 7-Tier (A+ to F)</option>
+              <option value="us">US Standard 4.0 GPA (A, A-, B+, etc.)</option>
+              <option value="cbse">CBSE / 10-Point CGPA (A1 to E)</option>
+              <option value="uk">UK Honours (1st, 2:1, 2:2, 3rd, Fail)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="cfg-pass-threshold">Minimum Passing Threshold (%)</label>
+            <input type="number" id="cfg-pass-threshold" class="form-control" min="30" max="60" value="40">
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer" style="justify-content: space-between;">
+        <button type="button" class="btn btn-primary" id="save-settings-btn">
+          Save Configuration
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================================
+       MODAL 3: DIGITAL SIGNATURE PAD
+       ========================================================================= -->
+  <div class="modal-backdrop" id="signature-modal" role="dialog" aria-modal="true" aria-labelledby="sig-modal-title">
+    <div class="modal-window" style="max-width: 480px;">
+      <div class="modal-header">
+        <h3 class="card-title" id="sig-modal-title">Draw Digital Signature</h3>
+        <button type="button" class="btn btn-outline btn-sm" id="close-sig-modal-btn">✕</button>
+      </div>
+      <div class="modal-body">
+        <p style="font-size: 0.8rem; color: var(--text-muted); margin-bottom: 0.65rem;">
+          Use your mouse, trackpad, or finger to sign in the box below.
+        </p>
+        <canvas id="signature-canvas" class="signature-pad-canvas" width="430" height="140"></canvas>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline" id="clear-sig-pad-btn">
+          Clear Pad
+        </button>
+        <button type="button" class="btn btn-primary" id="apply-sig-btn">
+          Apply Signature
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Batch print target: filled only while printing every card (see "Batch Print All Cards") -->
+  <div id="batch-print-container" class="batch-print-container" aria-hidden="true"></div>
+
+  <!-- Application Scripts -->
+  <script src="js/vendor/supabase.umd.js"></script>
+  <script src="js/email-lists.js"></script>
+  <script src="js/email-checks.js"></script>
+  <script src="js/supabase-config.js"></script>
+  <script src="js/cloud-auth.js"></script>
+  <script src="js/account.js"></script>
+  <script src="js/qrcode.js"></script>
+  <script src="js/sha256.js"></script>
+  <script src="js/calculator.js"></script>
+  <script src="js/validator.js"></script>
+  <script src="js/storage.js"></script>
+  <script src="js/app.js"></script>
+</body>
+
+</html>
