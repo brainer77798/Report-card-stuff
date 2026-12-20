@@ -1,3 +1,6 @@
-# Development and test dependencies for the Streamlit dashboard.
+# Development and test tools (not needed by the hosted app).
 -r requirements.txt
-pytest==8.4.2
+pyflakes>=3,<4
+pytest>=8,<9
+# The dashboard's data layer (gradepilot_dashboard/data.py) imports the Supabase Python client.
+supabase>=2,<3

@@ -1,129 +1,152 @@
-# GradePilot
+# Apex Grade Studio: Student Grade & Report Card Generator
 
-GradePilot is a multi-school academic management application. It covers gradebooks with weighted categories, assignments with attachments, a timezone-aware planner, attendance registers, analytics, exportable reports, notifications and an audit trail. It runs on Next.js (App Router) with Supabase for Postgres, Auth and Storage. Each school's data is isolated by row-level security policies in the database.
+Three editions that share one set of grading rules:
 
-> **Status:** the code, database schema and automated tests are in place and pass locally. The app has **not** been run against a live Supabase project, has not sent a real email through Resend, and has not been deployed. The Streamlit dashboard passes its tests locally but has not been connected to a live project. [BUILD_STATUS.md](BUILD_STATUS.md) lists exactly what was run and what was not.
+| Edition | Run it | Accounts | Data |
+|---|---|---|---|
+| **Web app** (`index.html`, `js/`) | `npm start`, then open http://localhost:3000 | **Supabase accounts** (sign-in required) | the account's row in the Supabase project |
+| **Streamlit edition** (`streamlit_app.py`, `app_backend.py`, `supabase_backend.py`) | `streamlit run streamlit_app.py` (or the hosted app) | the same Supabase accounts and e-mailed links as the web app | the Supabase project (one private row per account) |
+| **Command-line tool** (`grade_generator.py`) | `python grade_generator.py` | none | prints to the terminal |
 
-## What it does
-
-| Role           | Main capabilities                                                                                                                                                                                                                         |
-| -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Platform admin | Create schools, view the platform overview, add school admins, read the audit log                                                                                                                                                         |
-| School admin   | School settings, academic years and terms, subjects, classes, students, staff invitations, class-subject assignments, gradebook settings, attendance, reports                                                                             |
-| Teacher        | Gradebooks for their own class subjects (autosave grid, weighted categories, publish work and term grades, corrections with a reason, history, comments), assignments with attachments, attendance registers, planner, analytics, reports |
-| Student        | Published grades and comments, assignments with attachments and progress, own attendance history, planner, own report card, notifications, data export                                                                                    |
-
-Shared across roles: six-digit email codes for sign-up and password reset, secure email change, notifications with per-type preferences, and an audit trail written by database triggers.
-
-## Stack
-
-Next.js 16.5 (App Router, `src/proxy.ts`), React 19, TypeScript (strict), Tailwind CSS 4, Supabase (Auth, Postgres, Storage), Zod 4, React Hook Form, Recharts, FullCalendar 6, exceljs, jsPDF, Vitest, Playwright (configured, no specs yet), ESLint, Prettier. The Streamlit dashboard uses Python, Streamlit 1.50 and supabase-py 2.33, tested with pytest.
+All three compute the same percentages, GPAs, grades, statuses, remarks, rankings and verification codes. The
+automated tests compare the JavaScript and Python engines number by number.
 
 ## Quick start
 
-Requires Node.js 20.9 or newer.
-
 ```bash
 npm install
-cp .env.example .env.local
-npm run dev
+npm start                 # web app at http://localhost:3000 (serves only the app files)
 ```
 
-Open http://localhost:3000. Until `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` are set in `.env.local`, every page shows a configuration message. Signing in also needs a Supabase project (see below).
+There is no demo mode. Create an account with your e-mail address: Supabase e-mails a welcome message with a link, and
+opening the link confirms the account. Setting up the Supabase project and e-mail is in **[SUPABASE_SETUP.md](SUPABASE_SETUP.md)**.
 
-## Streamlit dashboard
-
-`streamlit_app.py` is an analytics dashboard that reads the same Supabase data as the web app. It is a separate Python project, and the web app does not depend on it. Details and deployment steps are in [docs/deployment.md](docs/deployment.md#streamlit-dashboard).
+Streamlit edition and CLI (Python 3.10 or newer):
 
 ```bash
-python3 -m venv .venv
-.venv/bin/pip install -r requirements-dev.txt
-cp .streamlit/secrets.toml.example .streamlit/secrets.toml   # then add the real values
-.venv/bin/streamlit run streamlit_app.py
+pip install -r requirements.txt
+streamlit run streamlit_app.py
 ```
 
-Use only the publishable key in the dashboard's settings. It refuses a secret key.
+## Accounts
 
-## Database
+- **New accounts are cloud accounts** in Supabase Auth. Sign-up sends an e-mail with a link to the site (Supabase sends it
+  through Resend). Opening the link confirms the account and signs you in. There is no code to type.
+- **Password recovery** has three steps: enter your e-mail, open the reset link in the e-mail, choose a new password. The
+  answer is the same for every address, links are one-time and expire after an hour, and the password changes only after
+  the link is opened.
+- **Change password** and **Delete account** ask for your current password again. Deletion runs in a Supabase Edge
+  Function that acts only on the caller's own account.
+- **Remember this device** keeps the session in the browser's storage. When it is off, the session ends with the browser tab.
 
-Local Supabase needs Docker and the Supabase CLI. Neither was available where this was built, so these commands have **not** been run here:
+### Student logins (teacher-created IDs)
+
+Students do not sign up. A teacher opens the **Class Gradebook**, chooses a student on the roster and clicks
+**Create login**. The app shows an ID such as `APX-7KQ2-M9WX` and a temporary password **once**: give both to the student,
+because the password is not stored anywhere. The teacher can **reset** the password (a new one is shown once) or **remove**
+the login. Removing a student from the class removes their login too.
+
+- The student opens the **Student ID** tab in either edition, types the ID and password, and sees **only their own report
+  card**, read-only. They can change their password from their account; they cannot change marks, see other students, or
+  open the teaching tabs.
+- Re-importing a roster from CSV (or restoring a JSON backup) keeps each student's ID when the roll number is the same, so
+  their login still works. The logins of students who are no longer in the roster are removed with them.
+- Setup: the `student_logins` table and `student_portal()` come from `supabase/migrations/20261207000000_student_logins.sql`,
+  and the `student-logins` Edge Function from `supabase/functions/student-logins/`. See **[SUPABASE_SETUP.md](SUPABASE_SETUP.md)**
+  (sections 3b and 9b).
+
+Hosting the Streamlit app on Streamlit Community Cloud: see **[STREAMLIT_DEPLOY.md](STREAMLIT_DEPLOY.md)**.
+
+Setup (Supabase project, e-mail templates, Resend SMTP, Edge Function): see **[SUPABASE_SETUP.md](SUPABASE_SETUP.md)**
+and the templates in **[SUPABASE_EMAIL_TEMPLATES.md](SUPABASE_EMAIL_TEMPLATES.md)**. Until the project URL and publishable
+key are set in `js/supabase-config.js`, the app says accounts are not set up and nobody can sign in.
+
+## Grading rules
+
+- **Scales:** Standard (A+ to F), US (4.0 GPA), CBSE (A1 to E2) and UK (1st to Fail), each with its GPA and tiers.
+- **Subject percentage** = obtained / maximum x 100. Overall percentage = total obtained / total maximum (unweighted).
+  The weighted GPA weights each subject by its credits.
+- **Pass:** a subject passes at 40% or more. A report is *PASSED WITH DISTINCTION* at 75% overall with no failed
+  subject; *COMPARTMENT / CONDITIONAL PASS* with one failed subject; *FAILED* otherwise.
+- **Input checks:** marks cannot be negative or above the maximum, the maximum must be above 0, subject names must be
+  unique in the CLI, and a blank mark means "not entered" (the report says so instead of inventing a number).
+- **Rounding:** half up (2.675 becomes 2.68) in all three editions. Python's default rounding is not used.
+- **Students with no subjects** are listed as *NO SUBJECTS*. They are left out of the class average, the pass rate and
+  the ranking, and they are not counted as failures.
+- **Ranking:** competition ranking (1, 2, 2, 4). Percentile = share of the graded class scoring at or below the student.
+- **Strongest / weakest subject:** the Challenge diagnostics name the highest and lowest subjects, with the deficit
+  to the next grade.
+
+## Verification code and QR code
+
+Each report card has a verification code, `REP-XXXX-XXXX-XXXX`: a SHA-256 fingerprint of the roll number, name,
+grading scale and every subject's marks (the same canonical text in all three editions). Changing any mark, name or
+roll number changes the code. The code is a **checksum**: it shows a printed card matches the data it was made from.
+It is not a signature, and nothing checks it against a server.
+
+The QR code on the card is a real QR code (ISO/IEC 18004, byte mode, error correction, all mask patterns), built by
+`js/qrcode.js` in the web app and `qr_encoder.py` in the Streamlit edition. A phone camera can read it. The tests
+compare both encoders module by module.
+
+## Web app features
+
+Studio (student details, subjects, marks, attendance left blank until entered), Class Gradebook (roster, CSV import and
+export with duplicate-roll checks, JSON backup and restore), Analytics (cohort average, median, pass rate, grade
+histogram in the scale's own order), study Tasks, report cards (three templates, QR code, drawn or pasted signatures
+kept with the class), batch printing of all cards,.
+
+## Tests
 
 ```bash
-npm run db:start     # start the local Supabase stack
-npm run db:reset     # apply supabase/migrations/*, then supabase/seed.sql (fake development data)
-npm run db:types     # regenerate src/types/database.generated.ts from the local database
+npm test          # grading engine (JS), cloud-account logic with a fake Supabase, CLI tests
+npm run test:ui   # the real index.html in a DOM: sign-in required, sign-up, recovery, workspace save, account actions
+npm run test:app  # Streamlit edition and backend: JS/Python parity, QR parity, UI tests (needs requirements.txt)
 ```
 
-Without Docker, `npm run db:check` applies every migration to an in-memory Postgres (PGlite) and reports the table count. `npm run db:types:offline` regenerates the types the same way.
-
-Never run `supabase/seed.sql` against a production project.
-
-## Environment variables
-
-| Variable                               | Used by            | Notes                                                                                                                                                                                       |
-| -------------------------------------- | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `NEXT_PUBLIC_SUPABASE_URL`             | Browser and server | Required. Project URL. It is also written into the Content-Security-Policy at build time.                                                                                                   |
-| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Browser and server | Required. The publishable key is designed for the browser.                                                                                                                                  |
-| `NEXT_PUBLIC_SITE_URL`                 | Server             | Public origin used in email links and redirects. Defaults to `http://localhost:3000`.                                                                                                       |
-| `NEXT_PUBLIC_TURNSTILE_SITE_KEY`       | Browser            | Optional. Shows the Cloudflare Turnstile widget. The token is forwarded to Supabase Auth, which verifies it.                                                                                |
-| `SUPABASE_SECRET_KEY`                  | Server only        | Privileged key. Used by the shared rate limiter and the reminder cron. Without it, rate limiting falls back to a per-process, best-effort memory limiter. Never prefix with `NEXT_PUBLIC_`. |
-| `CRON_SECRET`                          | Server only        | At least 32 characters. Bearer token for `GET /api/cron/reminders`. The route returns 503 until it is set to a valid value.                                                                 |
-
-The Streamlit dashboard reads the same two `NEXT_PUBLIC_` values from `.streamlit/secrets.toml` or the environment. It never reads `SUPABASE_SECRET_KEY`.
-
-## Commands
-
-```bash
-npm run dev            # development server
-npm run build          # production build
-npm run start          # serve the production build
-npm run typecheck      # tsc --noEmit
-npm run lint           # ESLint
-npm run format:check   # Prettier, check only
-npm run format         # Prettier, write
-npm run test:unit      # Vitest unit tests
-npm run test:db        # database, RLS and workflow tests against in-memory Postgres
-npm run test:e2e       # Playwright (no specs exist yet)
-npm run db:check       # apply migrations to in-memory Postgres
-npm run check          # typecheck, lint and all Vitest suites
-.venv/bin/python -m pytest              # Streamlit dashboard tests (after pip install -r requirements-dev.txt)
-.venv/bin/streamlit run streamlit_app.py  # Streamlit dashboard
-```
+The cloud tests use `fake-supabase.js`, which follows Supabase Auth's rules (one-time links, expiry, unconfirmed
+sign-ins, recovery sessions, rate limits) and sends no e-mail. They prove the app's decisions, not your Supabase
+project or your e-mail delivery; test those as described in SUPABASE_SETUP.md, step 8.
 
 ## Project layout
 
 ```
-src/app/            routes (App Router): (auth), (onboarding), (app) modules, api/ route handlers
-src/features/       feature modules: server actions, data loaders and client components per area
-src/lib/            auth and session, permissions, Zod validations, calculations, exports, Supabase clients
-src/components/     shared UI kit, form helpers, charts, layout
-src/types/          generated database types
-supabase/           migrations, development seed, config.toml, email templates
-tests/unit/         pure logic: grading, dates, validation, exports, term computation
-tests/integration/  migrations applied to PGlite; RLS, workflow and seed tests
-scripts/            type generation and migration tools
-streamlit_app.py    Streamlit analytics dashboard (entry point)
-gradepilot_dashboard/  dashboard settings, data access and table shaping
-tests/python/       dashboard tests (pytest)
-docs/               architecture, database, authentication, email setup, deployment, security, testing
+index.html, css/style.css          web app screens and styles
+js/app.js                          web app controller (screens, studio, analytics, print)
+js/account.js                      the account calls the screens make (all cloud)
+js/cloud-auth.js                   Supabase Auth: sign-up, e-mailed links, recovery, change password, delete account
+js/supabase-config.js              public project URL and publishable key (fill this in)
+js/vendor/supabase.umd.js          the Supabase JavaScript SDK v2, vendored (npm run vendor:supabase refreshes it)
+js/calculator.js                   grading engine (JS)  |  js/storage.js  per-account gradebooks
+js/qrcode.js, js/sha256.js         QR encoder and SHA-256 (web)  |  js/validator.js, js/emailService.js
+server.js                          static server that serves only index.html, css/ and js/
+supabase/functions/delete-account/ Edge Function that deletes the caller's own account (and their student logins)
+supabase/functions/student-logins/ Edge Function: teachers create, reset and remove student IDs
+supabase/functions/_shared/        the student-login rules (student-logins.mjs), shared by the function and the tests
+supabase/migrations/               database migrations, including the student_logins table
+streamlit_app.py                   Streamlit edition (UI)
+app_backend.py                     grading engine, CSV and report-card rendering
+supabase_backend.py                accounts and workspaces (Supabase Auth and the workspaces table)
+supabase/schema.sql                the workspaces table with row-level security (run once)
+qr_encoder.py                      QR encoder (Python twin of js/qrcode.js)
+grade_generator.py                 command-line grading tool
+fake-supabase.js                   in-memory Supabase Auth stand-in for the tests
+test_*.py, test_*.js               test suites (see Tests above)
+SUPABASE_SETUP.md                  account, e-mail and deployment setup
+SUPABASE_EMAIL_TEMPLATES.md        the two e-mail templates to paste into Supabase
+LEARNING_GUIDE.md                  how the code works, section by section
 ```
 
-## Documentation
+## Limits and honest notes
 
-- [BUILD_STATUS.md](BUILD_STATUS.md): what is complete, what is not, known issues, test results, and owner actions
-- [docs/architecture.md](docs/architecture.md)
-- [docs/database.md](docs/database.md)
-- [docs/authentication.md](docs/authentication.md)
-- [docs/email-setup.md](docs/email-setup.md): Resend, Supabase SMTP, DNS, email templates
-- [docs/deployment.md](docs/deployment.md)
-- [docs/security.md](docs/security.md)
-- [docs/testing.md](docs/testing.md)
-
-## Known limitations
-
-- Not verified against live Supabase Auth, real email delivery, or Storage.
-- No account deletion and no avatar upload in the interface.
-- Email change needs Supabase's "Secure email change" setting enabled.
-- The Streamlit dashboard has not been run against a live Supabase project or deployed to Streamlit Community Cloud.
-
-The full list is in [BUILD_STATUS.md](BUILD_STATUS.md).
+- The web app keeps each account's workspace in its Supabase row, so signing in from another browser shows the same data.
+- Roles (Faculty, Student, Administrator) are labels that shape the screens. They are not an access-control boundary.
+- Student accounts that were created by the old self sign-up still sign in and keep their own workspace. New students
+  get a teacher-created ID instead. The school tables (`schools`, `memberships` and the rest) are not used by either edition yet.
+- Passwords are stored by Supabase only. Nothing about an account is kept in the app or in the browser except the session.
+- The Streamlit edition signs people in with the same Supabase project, and its session ends when the browser tab is
+  refreshed (no cookie is stored): sign in again. Accounts created in the old SQLite-based Streamlit edition were not
+  migrated; they were kept in a temporary folder that Streamlit Cloud erases on restart.
+- The Streamlit edition needs `supabase/schema.sql` run once in the Supabase SQL Editor before it can save anything. Student
+  IDs also need the `student_logins` migration (see Student logins above).
+- E-mail delivery is only as good as your Supabase and Resend setup. The automated tests never send e-mail.
+- Licence: MIT (see `package.json`).

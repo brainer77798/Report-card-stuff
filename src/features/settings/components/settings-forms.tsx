@@ -20,7 +20,8 @@ import { z } from 'zod';
 import {
   cancelEmailChangeAction,
   changePasswordAction,
-  confirmEmailChangeAction,
+  confirmCurrentEmailCodeAction,
+  confirmNewEmailCodeAction,
   requestEmailChangeAction,
   updateNotificationPrefsAction,
   updateProfileAction,
@@ -238,67 +239,68 @@ export function PasswordForm() {
 export function EmailChangeForms({
   currentEmail,
   pendingEmail,
+  currentVerified,
 }: {
   currentEmail: string;
   pendingEmail: string | null;
+  /** True once the code sent to the current address has passed (step 1 of 2). */
+  currentVerified: boolean;
 }) {
   const router = useRouter();
   const request = useServerForm({
     schema: emailChangeSchema,
     defaultValues: { newEmail: '' },
     action: requestEmailChangeAction,
-    successMessage: 'Codes sent. Enter both below to confirm.',
+    successMessage: 'Codes sent. Enter the code from your current address first.',
     resetOnSuccess: true,
     onSuccess: () => router.refresh(),
   });
-  const confirm = useServerForm({
-    schema: z.object({ currentCode: otpSchema, newCode: otpSchema }),
-    defaultValues: { currentCode: '', newCode: '' },
-    action: confirmEmailChangeAction,
+  const confirmCurrent = useServerForm({
+    schema: z.object({ currentCode: otpSchema }),
+    defaultValues: { currentCode: '' },
+    action: confirmCurrentEmailCodeAction,
+    successMessage: 'Current address confirmed. Now enter the code sent to the new address.',
+    resetOnSuccess: true,
+    onSuccess: () => router.refresh(),
+  });
+  const confirmNew = useServerForm({
+    schema: z.object({ newCode: otpSchema }),
+    defaultValues: { newCode: '' },
+    action: confirmNewEmailCodeAction,
     successMessage: 'Email address changed',
     resetOnSuccess: true,
     onSuccess: () => router.refresh(),
   });
   const cancel = useActionRunner();
 
-  if (pendingEmail) {
+  if (pendingEmail && !currentVerified) {
     return (
       <div className="grid max-w-md gap-4">
         <p className="text-muted-foreground text-sm">
-          We sent a six-digit code to your current address ({maskEmail(currentEmail)}) and one to{' '}
-          {maskEmail(pendingEmail)}. Enter both to finish the change.
+          Step 1 of 2: enter the six-digit code we sent to your current address (
+          {maskEmail(currentEmail)}).
         </p>
         <form
-          onSubmit={confirm.onSubmit}
+          onSubmit={confirmCurrent.onSubmit}
           noValidate
           className="grid gap-4"
-          aria-label="Confirm email change"
+          aria-label="Confirm your current address"
         >
-          <FormError message={confirm.formError} />
+          <FormError message={confirmCurrent.formError} />
           <Field
             label="Code sent to your current address"
             htmlFor="currentCode"
-            error={confirm.form.formState.errors.currentCode?.message}
+            error={confirmCurrent.form.formState.errors.currentCode?.message}
           >
             <Input
               inputMode="numeric"
               autoComplete="one-time-code"
               maxLength={6}
-              {...fieldProps('currentCode', confirm.form.formState.errors.currentCode?.message)}
-              {...confirm.form.register('currentCode')}
-            />
-          </Field>
-          <Field
-            label="Code sent to your new address"
-            htmlFor="newCode"
-            error={confirm.form.formState.errors.newCode?.message}
-          >
-            <Input
-              inputMode="numeric"
-              autoComplete="one-time-code"
-              maxLength={6}
-              {...fieldProps('newCode', confirm.form.formState.errors.newCode?.message)}
-              {...confirm.form.register('newCode')}
+              {...fieldProps(
+                'currentCode',
+                confirmCurrent.form.formState.errors.currentCode?.message,
+              )}
+              {...confirmCurrent.form.register('currentCode')}
             />
           </Field>
           <div className="flex flex-wrap justify-end gap-2">
@@ -312,7 +314,54 @@ export function EmailChangeForms({
             >
               Cancel change
             </Button>
-            <Button type="submit" loading={confirm.pending}>
+            <Button type="submit" loading={confirmCurrent.pending}>
+              Continue
+            </Button>
+          </div>
+        </form>
+      </div>
+    );
+  }
+
+  if (pendingEmail) {
+    return (
+      <div className="grid max-w-md gap-4">
+        <p className="text-muted-foreground text-sm">
+          Step 2 of 2: enter the six-digit code we sent to {maskEmail(pendingEmail)}. Your current
+          address is confirmed.
+        </p>
+        <form
+          onSubmit={confirmNew.onSubmit}
+          noValidate
+          className="grid gap-4"
+          aria-label="Confirm the new email address"
+        >
+          <FormError message={confirmNew.formError} />
+          <Field
+            label="Code sent to your new address"
+            htmlFor="newCode"
+            error={confirmNew.form.formState.errors.newCode?.message}
+          >
+            <Input
+              inputMode="numeric"
+              autoComplete="one-time-code"
+              maxLength={6}
+              {...fieldProps('newCode', confirmNew.form.formState.errors.newCode?.message)}
+              {...confirmNew.form.register('newCode')}
+            />
+          </Field>
+          <div className="flex flex-wrap justify-end gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              disabled={cancel.pending}
+              onClick={() =>
+                cancel.run(() => cancelEmailChangeAction(), { success: 'Email change cancelled' })
+              }
+            >
+              Cancel change
+            </Button>
+            <Button type="submit" loading={confirmNew.pending}>
               Confirm new email
             </Button>
           </div>

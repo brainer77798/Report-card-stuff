@@ -34,9 +34,14 @@ create table auth.identities (
   id uuid primary key, user_id uuid references auth.users (id) on delete cascade, identity_data jsonb,
   provider text, provider_id text, last_sign_in_at timestamptz, created_at timestamptz, updated_at timestamptz
 );
--- Stand-ins for pgcrypto (available in real Supabase); only used by supabase/seed.sql.
-create function public.gen_salt(text) returns text language sql as $$ select 'salt' $$;
-create function public.crypt(text, text) returns text language sql as $$ select 'hashed:' || $1 $$;
+-- Stand-ins for pgcrypto. Real Supabase installs it in the "extensions" schema, not in public,
+-- and so do these, so they stay out of the public schema the type generator reads.
+-- Only supabase/seed.sql uses them.
+create schema extensions;
+grant usage on schema extensions to anon, authenticated, service_role;
+create function extensions.gen_salt(text) returns text language sql as $$ select 'salt' $$;
+create function extensions.crypt(text, text) returns text language sql as $$ select 'hashed:' || $1 $$;
+set search_path to public, extensions;
 create function auth.uid() returns uuid language sql stable as $$
   select coalesce(nullif(current_setting('request.jwt.claim.sub', true), ''),
                   (nullif(current_setting('request.jwt.claims', true), '')::jsonb ->> 'sub'))::uuid

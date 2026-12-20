@@ -1,7 +1,6 @@
-# Runtime dependencies for the Streamlit dashboard. Pinned so a hosted build matches what was tested.
-# Streamlit Community Cloud runs Python 3.14. altair 5.5.0 fails to import there (TypedDict closed=True),
-# so altair is 6.x and Streamlit is a release that allows it (Streamlit 1.50 capped altair below 6).
-streamlit==1.52.2
-supabase==2.33.0
-pandas==2.3.3
-altair==6.4.0
+# Everything the hosted Streamlit app needs (Streamlit Community Cloud installs this file).
+# Upper bounds keep a future major release from changing the app without a test run first.
+streamlit>=1.40,<2
+pandas>=2,<3
+plotly>=5.18,<7
+requests>=2.31,<3

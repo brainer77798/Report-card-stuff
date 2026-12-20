@@ -43,9 +43,10 @@ export default async function SettingsPage({
   const supabase = await createClient();
   const tab: TabKey = TABS.some((t) => t.key === sp.tab) ? (sp.tab as TabKey) : 'profile';
 
-  const [{ data: prefs }, pendingEmail] = await Promise.all([
+  const [{ data: prefs }, pendingEmail, verifiedFor] = await Promise.all([
     supabase.from('notification_preferences').select('*').eq('user_id', ctx.user.id).maybeSingle(),
     getPending('email_change'),
+    getPending('email_change_current'),
   ]);
   const p = ctx.profile;
   const timeZones = supportedTimeZones();
@@ -142,7 +143,11 @@ export default async function SettingsPage({
               </CardDescription>
             </CardHeader>
             <CardContent>
-              <EmailChangeForms currentEmail={p.email} pendingEmail={pendingEmail} />
+              <EmailChangeForms
+                currentEmail={p.email}
+                pendingEmail={pendingEmail}
+                currentVerified={Boolean(pendingEmail) && verifiedFor === pendingEmail}
+              />
             </CardContent>
           </Card>
         </div>

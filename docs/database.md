@@ -2,6 +2,8 @@
 
 The schema lives in `supabase/migrations` and is applied in filename order. The migrations are the only way the schema changes. `src/types/database.generated.ts` is generated from them and must not be edited by hand.
 
+`supabase/legacy-migrations` holds the earlier single-workspace schema. It is not applied and must not be copied back into `supabase/migrations`, because it creates the same `schools` table as `20261212000002_core_tables.sql`. See [BUILD_STATUS.md](../BUILD_STATUS.md) for the open question about databases that already have it.
+
 ## Migrations
 
 | File                                  | Purpose                                                                                                             |

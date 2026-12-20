@@ -1,0 +1,6 @@
+# Throttle files written at runtime (contain hashes and timestamps only, but still local state)
+storage/
+
+# Never commit a local env file if one is ever placed here
+.env
+.env.*

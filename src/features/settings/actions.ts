@@ -7,6 +7,10 @@ import { fail, ok, zodFail, type ActionResult } from '@/lib/action';
 import { getAuthUser } from '@/lib/auth/session';
 import { clearPending, getPending, setPending } from '@/lib/auth/pending';
 import { rateLimit } from '@/lib/auth/rate-limit';
+import { callBackend } from '@/lib/backend/client';
+import { parseBackendSession } from '@/lib/backend/contract';
+import { adoptBackendSession } from '@/lib/backend/session';
+import { AUTH_MESSAGES } from '@/features/auth/errors';
 import { otpSchema } from '@/lib/validations/common';
 import {
   emailChangeSchema,
@@ -96,7 +100,10 @@ export async function changePasswordAction(input: unknown): Promise<ActionResult
   return ok();
 }
 
-/** Step 1 of an email change. Supabase sends codes to the current and the new address (secure email change). */
+/**
+ * Step 1 of an email change. The PHP backend emails one code to the current address and one to the new address.
+ * Supabase does not send them, so its SMTP settings are not used for this.
+ */
 export async function requestEmailChangeAction(input: unknown): Promise<ActionResult> {
   const parsed = emailChangeSchema.safeParse(input);
   if (!parsed.success) return zodFail(parsed.error);
@@ -109,24 +116,35 @@ export async function requestEmailChangeAction(input: unknown): Promise<ActionRe
       newEmail: 'That is already your email address.',
     });
 
-  const supabase = await createClient();
-  const { error } = await supabase.auth.updateUser({ email: parsed.data.newEmail });
-  if (error)
-    return fail('We could not start the email change. Check the address and try again.', {
-      newEmail: 'Check this address',
-    });
+  const result = await callBackend('/v1/auth/email-change/request', {
+    currentEmail: user.email,
+    newEmail: parsed.data.newEmail,
+  });
+  if (!result.ok) {
+    if (result.kind === 'cooldown')
+      return fail('Please wait 60 seconds between requests.', undefined, 'cooldown');
+    if (result.kind === 'rate_limited' || result.kind === 'network' || result.kind === 'server')
+      return fail(AUTH_MESSAGES[result.kind], undefined, result.kind);
+    return fail(
+      'We could not start the email change. Check the address and try again.',
+      { newEmail: 'Check this address' },
+      result.kind,
+    );
+  }
+  await clearPending('email_change_current');
   await setPending('email_change', parsed.data.newEmail);
   return ok();
 }
 
-const confirmEmailSchema = z.object({ currentCode: otpSchema, newCode: otpSchema });
+const confirmCurrentSchema = z.object({ currentCode: otpSchema });
+const confirmNewSchema = z.object({ newCode: otpSchema });
 
 /**
- * Step 2 of an email change: both six-digit codes are checked. Requires Supabase's "Secure email change" setting
- * (see docs/email-setup.md); the verify calls are not exercised against a live project in this build.
+ * Step 1 of 2 for an email change. The PHP backend checks the code sent to the current address. When it passes,
+ * the server remembers that for this new address, so a mistyped new code later does not use this one up.
  */
-export async function confirmEmailChangeAction(input: unknown): Promise<ActionResult> {
-  const parsed = confirmEmailSchema.safeParse(input);
+export async function confirmCurrentEmailCodeAction(input: unknown): Promise<ActionResult> {
+  const parsed = confirmCurrentSchema.safeParse(input);
   if (!parsed.success) return zodFail(parsed.error);
   const user = await signedInUser();
   if (!user || !user.email) return fail(NOT_SIGNED_IN);
@@ -135,31 +153,67 @@ export async function confirmEmailChangeAction(input: unknown): Promise<ActionRe
   if (!(await rateLimit('email_confirm', user.id, 10, 900)))
     return fail('Too many attempts. Wait 15 minutes and try again.');
 
-  const supabase = await createClient();
-  const first = await supabase.auth.verifyOtp({
-    email: user.email,
-    token: parsed.data.currentCode,
-    type: 'email_change',
+  const result = await callBackend('/v1/auth/email-change/confirm-current', {
+    currentEmail: user.email,
+    currentCode: parsed.data.currentCode,
   });
-  if (first.error)
-    return fail('The code sent to your current address is not correct or has expired.', {
-      currentCode: 'Check the code',
-    });
-  const second = await supabase.auth.verifyOtp({
-    email: newEmail,
-    token: parsed.data.newCode,
-    type: 'email_change',
+  if (!result.ok) {
+    if (result.kind === 'invalid_current_code')
+      return fail(
+        'The code sent to your current address is not correct or has expired.',
+        { currentCode: 'Check the code' },
+        result.kind,
+      );
+    if (result.kind === 'rate_limited' || result.kind === 'network' || result.kind === 'server')
+      return fail(AUTH_MESSAGES[result.kind], undefined, result.kind);
+    return fail(AUTH_MESSAGES.unknown, undefined, result.kind);
+  }
+  await setPending('email_change_current', newEmail);
+  return ok();
+}
+
+/**
+ * Step 2 of 2 for an email change. It runs only after step 1 has passed for the same new address. The PHP backend
+ * checks the code sent to the new address and completes the change, returning the session for that address.
+ */
+export async function confirmNewEmailCodeAction(input: unknown): Promise<ActionResult> {
+  const parsed = confirmNewSchema.safeParse(input);
+  if (!parsed.success) return zodFail(parsed.error);
+  const user = await signedInUser();
+  if (!user || !user.email) return fail(NOT_SIGNED_IN);
+  const newEmail = await getPending('email_change');
+  if (!newEmail) return fail('This email change has expired. Start again.');
+  if ((await getPending('email_change_current')) !== newEmail)
+    return fail('Enter the code sent to your current address first.');
+  if (!(await rateLimit('email_confirm', user.id, 10, 900)))
+    return fail('Too many attempts. Wait 15 minutes and try again.');
+
+  const result = await callBackend('/v1/auth/email-change/confirm-new', {
+    newEmail,
+    newCode: parsed.data.newCode,
   });
-  if (second.error)
-    return fail('The code sent to your new address is not correct or has expired.', {
-      newCode: 'Check the code',
-    });
+  if (!result.ok) {
+    if (result.kind === 'invalid_new_code')
+      return fail(
+        'The code sent to your new address is not correct or has expired.',
+        { newCode: 'Check the code' },
+        result.kind,
+      );
+    if (result.kind === 'rate_limited' || result.kind === 'network' || result.kind === 'server')
+      return fail(AUTH_MESSAGES[result.kind], undefined, result.kind);
+    return fail(AUTH_MESSAGES.unknown, undefined, result.kind);
+  }
+  const session = parseBackendSession(result.body);
+  if (!session || !(await adoptBackendSession(session)))
+    return fail(AUTH_MESSAGES.server, undefined, 'server');
   await clearPending('email_change');
+  await clearPending('email_change_current');
   revalidatePath('/', 'layout');
   return ok();
 }
 
 export async function cancelEmailChangeAction(): Promise<ActionResult> {
   await clearPending('email_change');
+  await clearPending('email_change_current');
   return ok();
 }
