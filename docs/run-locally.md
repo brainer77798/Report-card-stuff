@@ -36,10 +36,10 @@ python3.14 -m venv .venv
 Create `.env.local` from the template, then fill it in:
 
 ```bash
-cp .env.example .env.local
+cp -n .env.example .env.local
 ```
 
-`.env.local` is git-ignored. Never commit it. Fill in these values:
+`cp -n` copies the template only when `.env.local` does not exist yet. A plain `cp` would overwrite the values you already filled in, which is what emptied the file here. `.env.local` is git-ignored. Never commit it. Fill in these values:
 
 | Name                                   | Where the value comes from                                                                                              | Used by                          |
 | -------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- | -------------------------------- |
