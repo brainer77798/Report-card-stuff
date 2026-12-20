@@ -51,17 +51,17 @@ npm run dev           # Next.js on http://localhost:3000 (restart it after editi
 Every route except `/health` needs the header `X-Backend-Key: <BACKEND_SHARED_SECRET>`. Send JSON with
 `Content-Type: application/json`.
 
-| Method and path | Body | Success | What it does |
-| --- | --- | --- | --- |
-| `GET /health` | none | `200 {"status":"ok"}` | Liveness check, no key needed |
-| `POST /v1/auth/sign-up` | `email, password, fullName, accountType` | `202 {"ok":true}` | Creates an unconfirmed account and emails a code |
-| `POST /v1/auth/sign-up/verify` | `email, token` | `200 {"ok":true,"session":{...}}` | Checks the code and returns the session tokens |
-| `POST /v1/auth/sign-up/resend` | `email` | `202 {"ok":true}` | Sends a new code, one per 60 seconds per address |
-| `POST /v1/auth/recovery` | `email` | `202 {"ok":true}` | Emails a password-reset code |
-| `POST /v1/auth/recovery/verify` | `email, token` | `200 {"ok":true,"session":{...}}` | Checks the reset code and returns the session |
-| `POST /v1/auth/email-change/request` | `currentEmail, newEmail` | `202 {"ok":true}` | Emails one code to each address, one per 60 seconds per current address |
-| `POST /v1/auth/email-change/confirm-current` | `currentEmail, currentCode` | `200 {"ok":true}` | Step 1 of 2: checks the code sent to the current address. Returns no session |
-| `POST /v1/auth/email-change/confirm-new` | `newEmail, newCode` | `200 {"ok":true,"session":{...}}` | Step 2 of 2: checks the code sent to the new address and returns the session for it |
+| Method and path                              | Body                                     | Success                           | What it does                                                                        |
+| -------------------------------------------- | ---------------------------------------- | --------------------------------- | ----------------------------------------------------------------------------------- |
+| `GET /health`                                | none                                     | `200 {"status":"ok"}`             | Liveness check, no key needed                                                       |
+| `POST /v1/auth/sign-up`                      | `email, password, fullName, accountType` | `202 {"ok":true}`                 | Creates an unconfirmed account and emails a code                                    |
+| `POST /v1/auth/sign-up/verify`               | `email, token`                           | `200 {"ok":true,"session":{...}}` | Checks the code and returns the session tokens                                      |
+| `POST /v1/auth/sign-up/resend`               | `email`                                  | `202 {"ok":true}`                 | Sends a new code, one per 60 seconds per address                                    |
+| `POST /v1/auth/recovery`                     | `email`                                  | `202 {"ok":true}`                 | Emails a password-reset code                                                        |
+| `POST /v1/auth/recovery/verify`              | `email, token`                           | `200 {"ok":true,"session":{...}}` | Checks the reset code and returns the session                                       |
+| `POST /v1/auth/email-change/request`         | `currentEmail, newEmail`                 | `202 {"ok":true}`                 | Emails one code to each address, one per 60 seconds per current address             |
+| `POST /v1/auth/email-change/confirm-current` | `currentEmail, currentCode`              | `200 {"ok":true}`                 | Step 1 of 2: checks the code sent to the current address. Returns no session        |
+| `POST /v1/auth/email-change/confirm-new`     | `newEmail, newCode`                      | `200 {"ok":true,"session":{...}}` | Step 2 of 2: checks the code sent to the new address and returns the session for it |
 
 Failures return `{"error": kind}` with one of these kinds, which Next.js turns into a fixed sentence:
 `invalid_input` (422), `invalid_code` (422), `weak_password` (422), `email_taken` (422),

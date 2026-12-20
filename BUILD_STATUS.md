@@ -227,22 +227,27 @@ Nothing below has been done, because each step needs an account or a decision on
 
 **Python checks (latest round)**
 
-- `.venv` created at the project root, with `requirements-dev.txt` installed (Python 3.9.6 from the system). `pytest` and `supabase` are now in `requirements-dev.txt`, because the docs call for pytest and `gradepilot_dashboard/data.py` imports the Supabase client.
-- `tests/python`: 32 pass, 5 fail. The 5 failures are in `test_app.py`, which runs the root `streamlit_app.py` (the older edition) while expecting the new analytics dashboard. `gradepilot_dashboard/` has no UI file. Open decision: build the dashboard UI, or point the tests at a different app.
-- Root Python tests (older edition, grade calculator, QR encoder): 108 pass.
-- `tests/python` and the root tests are not in the same run: `pytest.ini` runs only `tests/python`.
+- `tests/python`: 37 of 37 pass on Python 3.14 with the exact versions in `requirements.txt` and `requirements-dev.txt`. That is the Python version Streamlit Community Cloud runs. They also pass on Python 3.9 with newer packages.
+- The earlier failures (5 of 37) came from an older local copy of `streamlit_app.py`. The dashboard on `main` is the right version, so this branch keeps it.
+- `pytest.ini` runs `tests/python`. The older Streamlit edition (`app_backend.py`, `supabase_backend.py`, `grade_generator.py`, `qr_encoder.py` and their root tests) is not on this branch. `main` replaced it with the analytics dashboard.
 
 **Checks run this round**
 
-- Vitest, all suites: 177 pass (106 unit, 71 integration). PHP backend tests: 44 pass. TypeScript typecheck: passes.
-- ESLint on `src`, `tests`, `scripts`: passes. `eslint .` still reports 644 problems in older code: `js/`, `verify/`, `server.js`, root `test_*.js`, and `supabase/functions`. The config now skips `.claude/` worktrees and treats `scripts/*.js` as Node CommonJS.
-- Prettier on `src`, `tests` and `docs`: passes. `prettier --check .` fails on older files (`js/`, `verify/`, `supabase/functions`, `.claude/`, `README.md`).
+- Vitest, all suites: 177 pass (106 unit, 71 database). PHP backend tests: 44 pass. TypeScript typecheck: passes.
+- ESLint on the whole branch (`npx eslint .`): passes.
+- Prettier `--check .`: fails on three files that come from `main`, not from this work: `index.html`, `supabase/templates/confirmation.html` and `supabase/templates/recovery.html`. Left unchanged.
 - Playwright (`npm run test:e2e`): the repo has no spec files, so nothing runs.
-- Production build with the real configuration: passes. No test address is in the build.
+- Production build with the real configuration: passed in the project folder. The branch's `src`, `tests`, `gradepilot_dashboard` and `supabase` folders match that folder, apart from the removed older-edition files. A build run inside the branch copy could not resolve `next` through the project's `node_modules`.
+
+**What this branch contains**
+
+- It is `main` plus this work: the PHP auth backend, the Next.js changes for the school schema, the nine migrations, the older migrations moved to `supabase/legacy-migrations/`, and the docs.
+- It leaves out the older files that were never on `main`: the vanilla JavaScript app (`js/`, `css/`), the email verification tool (`verify/`), the older root Streamlit edition and its tests (`app_backend.py`, `supabase_backend.py`, `grade_generator.py`, `qr_encoder.py`, `email_checks.py`, `server.js`), the older edge functions, `supabase/schema.sql`, the older root guides, `scripts/*.js` and the older CI workflow. They are kept on the branch `archive/legacy-local-tree` and in the project folder's git history.
+- Nothing has been pushed to the live Supabase project.
 
 ## Tests executed, passed, failed
 
-- Latest run (see the Supabase and Python checks above): 177 Vitest tests (106 unit, 71 database) pass; 44 PHP backend tests pass; 32 of 37 Python dashboard tests pass.
-- Failed in the latest run: 5 Python dashboard tests in `tests/python/test_app.py`, which point at the older Streamlit app. See the open decision above.
+- Latest run: 177 Vitest tests (106 unit, 71 database) pass; 44 PHP backend tests pass; 37 of 37 Python dashboard tests pass.
+- Failed in the latest run: none.
 - Not executed: end-to-end browser tests (none written), component tests (none written), any test against a live Supabase project or Resend.
-- Stage 1 (PHP auth backend): 44 PHP tests (`npm run test:php`) and 106 unit tests passed in the latest run. Typecheck, ESLint and Prettier on the changed files passed. Browser test against the local fake as described above. Not tested live against Supabase or Resend.
+- Stage 1 (PHP auth backend): 44 PHP tests (`npm run test:php`) and 106 unit tests passed in the latest run. Browser test against the local fake as described above. Not tested live against Supabase or Resend.
