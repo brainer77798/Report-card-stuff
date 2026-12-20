@@ -220,16 +220,17 @@ Nothing below has been done, because each step needs an account or a decision on
 - Applied to a fresh in-memory Postgres (PGlite) with Supabase stand-ins: all nine migrations, 30 public tables. The integration tests (RLS, workflows, seed) now pass: 71 of 71. Before the change they failed at migration 2.
 - The test stand-ins for pgcrypto moved from `public` to an `extensions` schema, as in Supabase, so the type generator no longer lists them. `src/types/database.generated.ts` regenerates unchanged.
 - Not verified: a real Supabase stack (Docker and the Supabase CLI are not installed here, so `supabase start` cannot run), and the live project. The live project's public settings were read with the publishable key: sign-up is on, autoconfirm is off, the email provider is on. The live table list could not be read.
-- Live project, checked read-only with the publishable key (a request that returns no rows): `workspaces`, `student_logins`, `schools`, `memberships`, `school_memberships`, `profiles`, `students` and `classes` all return "table not found" (PostgREST code PGRST205). The API's table list is also empty. So the live project appears to have no app tables, old or new, and there is no old data to migrate. This does not show whether the live project has triggers, functions or storage buckets, because the public key cannot see those. Nothing was written to the live project.
-- Still open: the nine migrations have never been applied to the live project. Applying them is a write to a shared database and needs your go-ahead. It also needs the Supabase CLI and the database password, which are not on this Mac.
+- Live project, checked read-only with the publishable key. Earlier in the session the app tables returned "table not found". Checked again later in the same session: all 30 tables from the nine migrations answer with 401 (the table exists, and anon has no access). The legacy names `memberships` and a made-up control name return 404. The storage buckets `assignment-attachments` and `avatars` return "Bucket not found". The four dashboard analytics functions exist (anon is refused). So the live project already has the tables and functions from the migrations, and it does not have the storage buckets from migration 9. Nothing in this work wrote to the live project. How those objects got there is not recorded here.
+- Still open: the migration history on the live project has not been read. `npx supabase db push --dry-run` against the linked project shows which migrations it has recorded. It has not run, because the CLI is not logged in and the project is not linked. Review that dry run before any `db push`.
 - `supabase/schema.sql` is the older single-workspace setup script and is still in the repo. Do not run it on a project that uses the new schema.
 - The older Supabase edge functions (`supabase/functions/student-logins`, `delete-account`) and the root Streamlit edition (`streamlit_app.py`, `supabase_backend.py`) use the older tables (`workspaces`, `student_logins`). The Next.js app does not call them.
 
 **Python checks (latest round)**
 
-- `tests/python`: 37 of 37 pass on Python 3.14 with the exact versions in `requirements.txt` and `requirements-dev.txt`. That is the Python version Streamlit Community Cloud runs. They also pass on Python 3.9 with newer packages.
-- The earlier failures (5 of 37) came from an older local copy of `streamlit_app.py`. The dashboard on `main` is the right version, so this branch keeps it.
-- `pytest.ini` runs `tests/python`. The older Streamlit edition (`app_backend.py`, `supabase_backend.py`, `grade_generator.py`, `qr_encoder.py` and their root tests) is not on this branch. `main` replaced it with the analytics dashboard.
+- `tests/python`: 37 of 37 pass in the project folder's `.venv`, which runs Python 3.14 with the exact versions in `requirements.txt` and `requirements-dev.txt`. Streamlit Community Cloud runs the same Python version.
+- The project folder's `streamlit_app.py`, `requirements.txt`, `requirements-dev.txt` and `.streamlit/config.toml` are now the same as `main`'s dashboard files. The older "Apex Grade Studio" Streamlit edition is still in git history (commit `2232d9b` and the archive branch). Its root test file was removed from the folder with it.
+- The dashboard was started with `scripts/run-dashboard.sh`. It rendered the sign-in form with the project's public settings, and it showed the configuration message when those settings were missing. Signing in and the data views were not tested, because they need a real account.
+- How to run every part, and every test command: [docs/run-locally.md](docs/run-locally.md).
 
 **Checks run this round**
 
@@ -243,11 +244,11 @@ Nothing below has been done, because each step needs an account or a decision on
 
 - It is `main` plus this work: the PHP auth backend, the Next.js changes for the school schema, the nine migrations, the older migrations moved to `supabase/legacy-migrations/`, and the docs.
 - It leaves out the older files that were never on `main`: the vanilla JavaScript app (`js/`, `css/`), the email verification tool (`verify/`), the older root Streamlit edition and its tests (`app_backend.py`, `supabase_backend.py`, `grade_generator.py`, `qr_encoder.py`, `email_checks.py`, `server.js`), the older edge functions, `supabase/schema.sql`, the older root guides, `scripts/*.js` and the older CI workflow. They are kept on the branch `archive/legacy-local-tree` and in the project folder's git history.
-- Nothing has been pushed to the live Supabase project.
+- Nothing from this work has been pushed to the live Supabase project. The live project already holds the tables and functions described above, which were not put there by this work.
 
 ## Tests executed, passed, failed
 
-- Latest run: 177 Vitest tests (106 unit, 71 database) pass; 44 PHP backend tests pass; 37 of 37 Python dashboard tests pass.
-- Failed in the latest run: none.
+- Latest run, project folder: typecheck passes; `npm test` 177 of 177 (106 unit, 71 database); `npm run test:php` 44 of 44; `.venv/bin/python -m pytest` 37 of 37; `npx eslint src tests scripts` passes; `npm run build` passes; the web app returns 200 on `/api/health`, `/login` and `/signup`; the dashboard returns `ok` on its health endpoint.
+- Failed in the latest run: `npm run lint` on the whole project (644 problems, all in older files that are not part of the app) and `npx prettier --check .` (older files). Both are listed in [docs/run-locally.md](docs/run-locally.md).
 - Not executed: end-to-end browser tests (none written), component tests (none written), any test against a live Supabase project or Resend.
 - Stage 1 (PHP auth backend): 44 PHP tests (`npm run test:php`) and 106 unit tests passed in the latest run. Browser test against the local fake as described above. Not tested live against Supabase or Resend.
