@@ -309,6 +309,7 @@ return [
         [$status, $body] = testApp(new FakeTransport())->handle('GET', '/health', [], '');
         expectSame(200, $status, 'health status');
         expectSame('ok', $body['status'] ?? null, 'health body');
+        expectSame(true, $body['configured'] ?? null, 'configured flag');
     },
 
     'http: a request without the shared secret is unauthorized' => function (): void {
@@ -472,7 +473,7 @@ return [
 
     'email change: step 1 checks only the current address code' => function (): void {
         $http = new FakeTransport();
-        $http->queue(sessionResponse());
+        $http->queue(new HttpResponse(200, ['msg' => 'Confirmation link accepted. Please proceed to confirm link sent to the other email']));
         $current = uniqueEmail('confirm-from');
 
         testService($http)->confirmCurrentEmail($current, '100200');

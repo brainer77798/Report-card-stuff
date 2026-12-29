@@ -414,6 +414,13 @@ export async function setClassSubjectTeacherAction(
     if (tid && !uuidSchema.safeParse(tid).success) return fail('Invalid teacher.');
     if (tid && !(await isActiveStaff(supabase, ctx.school.schoolId, tid)))
       return fail('The teacher must be an active teacher or administrator in this school.');
+    const { data: cs } = await supabase
+      .from('class_subjects')
+      .select('id')
+      .eq('id', id.data)
+      .eq('school_id', ctx.school.schoolId)
+      .maybeSingle();
+    if (!cs) return fail('That class subject could not be found.');
     const { error: clearError } = await supabase
       .from('teacher_assignments')
       .delete()

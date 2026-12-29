@@ -158,11 +158,20 @@ final class AuthService
 
     /**
      * Step 1 of 2 for an email change: checks the code sent to the current address. The check is kept by the
-     * auth service for step 2, so a mistyped new code later does not use up this one.
+     * auth service for step 2, so a mistyped new code later does not use up this one. Under Secure Email
+     * Change, Supabase returns HTTP 200 without session tokens for this first confirmation.
      */
     public function confirmCurrentEmail(string $currentEmail, string $currentCode): void
     {
-        $this->verifyChangeCode($currentEmail, $currentCode, 'invalid_current_code');
+        try {
+            $this->auth->verifyEmailChangeFirstOtp($currentEmail, $currentCode);
+        } catch (SupabaseException $e) {
+            if (!$e->isClientError()) {
+                throw $this->upstream($e, 'email-change-verify');
+            }
+
+            throw new AuthFailure('invalid_current_code');
+        }
     }
 
     /**

@@ -39,6 +39,7 @@ export function Turnstile({
         'error-callback': () => onToken(null),
       });
     };
+    let scriptEl: HTMLScriptElement | null = null;
     if (window.turnstile) mount();
     else {
       const id = 'cf-turnstile-script';
@@ -50,10 +51,12 @@ export function Turnstile({
         s.async = true;
         document.head.appendChild(s);
       }
+      scriptEl = s;
       s.addEventListener('load', mount);
     }
     return () => {
       cancelled = true;
+      scriptEl?.removeEventListener('load', mount);
       if (widget.current) window.turnstile?.remove(widget.current);
     };
   }, [siteKey, onToken]);

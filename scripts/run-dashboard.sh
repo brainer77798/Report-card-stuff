@@ -24,7 +24,11 @@ if [ ! -x .venv/bin/streamlit ]; then
 fi
 
 for name in NEXT_PUBLIC_SUPABASE_URL NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY; do
-  value="$(grep -E "^${name}=" .env.local | tail -n 1 | cut -d= -f2- || true)"
+  value="$(grep -E "^${name}=" .env.local | tail -n 1 | cut -d= -f2- | tr -d '\r' || true)"
+  value="${value#\"}"
+  value="${value%\"}"
+  value="${value#\'}"
+  value="${value%\'}"
   export "${name}=${value}"
 done
 

@@ -43,6 +43,15 @@ export async function rateLimit(
     console.warn('SUPABASE_SECRET_KEY not set: using in-memory rate limiting (best effort only).');
   }
   const now = Date.now();
+  if (memory.size >= 1000) {
+    for (const [k, v] of memory) {
+      if (v.resetAt < now) memory.delete(k);
+    }
+    if (memory.size >= 5000) {
+      const oldest = memory.keys().next().value;
+      if (oldest !== undefined) memory.delete(oldest);
+    }
+  }
   const entry = memory.get(fullKey);
   if (!entry || entry.resetAt < now) {
     memory.set(fullKey, { count: 1, resetAt: now + windowSeconds * 1000 });

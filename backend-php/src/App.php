@@ -60,7 +60,9 @@ final class App
         $path = $path === '/' ? '/' : rtrim($path, '/');
 
         if ($path === '/health') {
-            return $method === 'GET' ? [200, ['status' => 'ok']] : [405, ['error' => 'method_not_allowed']];
+            return $method === 'GET'
+                ? [200, ['status' => 'ok', 'configured' => true]]
+                : [405, ['error' => 'method_not_allowed']];
         }
         if (!isset(self::ROUTES[$path])) {
             return [404, ['error' => 'not_found']];

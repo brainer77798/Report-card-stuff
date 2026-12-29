@@ -60,26 +60,28 @@ export async function buildReport(
         .maybeSingle();
       if (!own) return fail(403, 'You can only download your own report card.');
     }
-    const [{ data: student }, { data: grades }, { data: att }] = await Promise.all([
-      supabase
-        .from('students')
-        .select('full_name, student_number')
-        .eq('id', input.studentId)
-        .maybeSingle(),
-      supabase
-        .from('term_grades')
-        .select(
-          'percentage, letter, class_subjects(subjects(name), classes(name)), academic_terms(name)',
-        )
-        .eq('student_id', input.studentId)
-        .order('created_at'),
-      supabase
-        .from('attendance_records')
-        .select('status')
-        .eq('student_id', input.studentId)
-        .gte('attendance_date', since),
-    ]);
+    const [{ data: student }, { data: grades }, { data: terms }, { data: att }] = await Promise.all(
+      [
+        supabase
+          .from('students')
+          .select('full_name, student_number')
+          .eq('id', input.studentId)
+          .maybeSingle(),
+        supabase
+          .from('term_grades')
+          .select('term_id, percentage, letter, class_subjects(subjects(name), classes(name))')
+          .eq('student_id', input.studentId)
+          .order('created_at'),
+        supabase.from('academic_terms').select('id, name').eq('school_id', schoolId),
+        supabase
+          .from('attendance_records')
+          .select('status')
+          .eq('student_id', input.studentId)
+          .gte('attendance_date', since),
+      ],
+    );
     if (!student) return fail(404, 'That student could not be found.');
+    const termNames = new Map((terms ?? []).map((t) => [t.id, t.name]));
     const summary = summarizeAttendance((att ?? []).map((a) => a.status as AttendanceStatus));
     return {
       ok: true,
@@ -92,11 +94,11 @@ export async function buildReport(
             subjects: { name: string } | null;
             classes: { name: string } | null;
           } | null;
-          const term = g.academic_terms as unknown as { name: string } | null;
+          const termName = g.term_id ? (termNames.get(g.term_id) ?? '—') : '—';
           return [
             cs?.subjects?.name ?? '—',
             cs?.classes?.name ?? '—',
-            term?.name ?? '—',
+            termName,
             pct(g.percentage),
             g.letter,
           ];

@@ -181,12 +181,14 @@ export async function loginAction(
       'unavailable',
     );
   }
+  await clearRecoveryVerified();
   const needsOnboarding = !profile.onboarding_completed_at && !profile.is_platform_admin;
   return ok({ redirectTo: needsOnboarding ? '/onboarding' : safeNext(next) });
 }
 
 export async function signOutAction() {
   const supabase = await createClient();
+  await clearRecoveryVerified();
   await supabase.auth.signOut();
   redirect('/login');
 }

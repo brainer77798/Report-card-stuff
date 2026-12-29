@@ -140,7 +140,15 @@ export async function recordAttachmentAction(
     const v = parsed.data;
     const schoolId = ctx.school.schoolId;
     // The file must already be in this assignment's folder, otherwise a row could point at someone else's object.
-    if (!v.path.startsWith(`${schoolId}/${v.assignmentId}/`))
+    const segments = v.path.split('/');
+    if (
+      segments.length !== 3 ||
+      segments[0] !== schoolId ||
+      segments[1] !== v.assignmentId ||
+      !segments[2] ||
+      v.path.includes('..') ||
+      v.path.includes('\\')
+    )
       return fail('The file is not in the right folder for this assignment.');
     if (!(ATTACHMENT_MIME_TYPES as readonly string[]).includes(v.mimeType))
       return fail(

@@ -3,6 +3,7 @@ import type { EmailOtpType } from '@supabase/supabase-js';
 import { createClient } from '@/lib/supabase/server';
 import { safeNext } from '@/lib/auth/safe-redirect';
 import { markRecoveryVerified } from '@/lib/auth/pending';
+import { getRedirectOrigin } from '@/lib/env';
 
 const LINK_TYPES: EmailOtpType[] = [
   'signup',
@@ -18,7 +19,8 @@ const LINK_TYPES: EmailOtpType[] = [
  * to the six-digit code. `next` is restricted to same-origin paths. OTP codes never pass through here.
  */
 export async function GET(request: NextRequest) {
-  const { searchParams, origin } = new URL(request.url);
+  const { searchParams } = new URL(request.url);
+  const origin = getRedirectOrigin(request.url);
   const next = safeNext(searchParams.get('next'), '/dashboard');
   const code = searchParams.get('code');
   const tokenHash = searchParams.get('token_hash');

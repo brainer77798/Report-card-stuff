@@ -54,3 +54,15 @@ export function getServerEnv() {
 export function getSiteUrl(): string {
   return (process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000').replace(/\/$/, '');
 }
+
+/**
+ * Origin used when constructing server-side redirects inside route handlers.
+ * In production behind a reverse proxy, `request.url` can reflect an internal bind address,
+ * so prefer NEXT_PUBLIC_SITE_URL when configured.
+ */
+export function getRedirectOrigin(requestUrl: string): string {
+  if (process.env.NODE_ENV === 'production' && process.env.NEXT_PUBLIC_SITE_URL) {
+    return getSiteUrl();
+  }
+  return new URL(requestUrl).origin;
+}

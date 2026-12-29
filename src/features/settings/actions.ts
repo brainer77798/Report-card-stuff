@@ -10,7 +10,7 @@ import { rateLimit } from '@/lib/auth/rate-limit';
 import { callBackend } from '@/lib/backend/client';
 import { parseBackendSession } from '@/lib/backend/contract';
 import { adoptBackendSession } from '@/lib/backend/session';
-import { AUTH_MESSAGES } from '@/features/auth/errors';
+import { AUTH_MESSAGES, classifyAuthError } from '@/features/auth/errors';
 import { otpSchema } from '@/lib/validations/common';
 import {
   emailChangeSchema,
@@ -91,12 +91,17 @@ export async function changePasswordAction(input: unknown): Promise<ActionResult
       currentPassword: 'Your current password is not correct.',
     });
   const { error } = await supabase.auth.updateUser({ password: parsed.data.newPassword });
-  if (error)
+  if (error) {
+    const kind = classifyAuthError(error);
     return fail(
-      'Your password could not be changed. Check the requirements and try again.',
-      undefined,
-      error.code,
+      AUTH_MESSAGES[kind],
+      kind === 'weak_password' || kind === 'same_password'
+        ? { newPassword: AUTH_MESSAGES[kind] }
+        : undefined,
+      kind,
     );
+  }
+  await supabase.auth.signOut({ scope: 'others' });
   return ok();
 }
 

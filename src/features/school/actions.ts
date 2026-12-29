@@ -91,6 +91,13 @@ export async function setCurrentAcademicYearAction(yearId: string): Promise<Acti
     const ctx = await authorize('academics.manage');
     const supabase = await createClient();
     const sid = ctx.school.schoolId;
+    const { data: target } = await supabase
+      .from('academic_years')
+      .select('id')
+      .eq('id', id.data)
+      .eq('school_id', sid)
+      .maybeSingle();
+    if (!target) return fail('That academic year could not be found.');
     const clear = await supabase
       .from('academic_years')
       .update({ is_current: false })
@@ -168,6 +175,13 @@ export async function setCurrentTermAction(termId: string): Promise<ActionResult
     const ctx = await authorize('academics.manage');
     const supabase = await createClient();
     const sid = ctx.school.schoolId;
+    const { data: target } = await supabase
+      .from('academic_terms')
+      .select('id')
+      .eq('id', id.data)
+      .eq('school_id', sid)
+      .maybeSingle();
+    if (!target) return fail('That term could not be found.');
     const clear = await supabase
       .from('academic_terms')
       .update({ is_current: false })

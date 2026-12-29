@@ -88,6 +88,23 @@ final class SupabaseAuth
         ];
     }
 
+    /**
+     * Verifies the first of two email-change OTPs when Secure Email Change is enabled.
+     * Supabase GoTrue accepts the first confirmation with HTTP 200 and no session tokens.
+     */
+    public function verifyEmailChangeFirstOtp(string $email, string $token): void
+    {
+        $response = $this->http->send(
+            'POST',
+            $this->url('/verify'),
+            $this->publicHeaders(),
+            ['type' => 'email_change', 'email' => $email, 'token' => $token],
+        );
+        if (!$response->ok()) {
+            throw SupabaseException::fromResponse($response);
+        }
+    }
+
     private function url(string $path): string
     {
         return $this->config->supabaseUrl . '/auth/v1' . $path;

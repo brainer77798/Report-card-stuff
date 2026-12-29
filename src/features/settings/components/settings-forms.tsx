@@ -206,7 +206,7 @@ export function PasswordForm() {
         label="New password"
         htmlFor="newPassword"
         error={errors.newPassword?.message}
-        hint="At least 10 characters, with a letter and a number."
+        hint="At least 10 characters, with upper and lower case letters and a number."
       >
         <Input
           type="password"

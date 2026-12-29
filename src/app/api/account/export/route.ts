@@ -1,31 +1,29 @@
 import { NextResponse } from 'next/server';
 import { getAuthUser } from '@/lib/auth/session';
+import { rateLimit } from '@/lib/auth/rate-limit';
 import { createClient } from '@/lib/supabase/server';
 
 export const dynamic = 'force-dynamic';
 
 /**
- * Downloads the signed-in user's own records. Every query runs with the user's session, so RLS limits the result to
- * rows they can already see. Nothing here widens access.
+ * Downloads the signed-in user's own records. Every query runs with the user's session (so RLS applies) and
+ * student-linked academic records are additionally scoped to the user's own student rows so staff never
+ * accidentally export other people's data.
  */
 export async function GET() {
   const user = await getAuthUser();
   if (!user || !user.email_confirmed_at) {
     return NextResponse.json({ error: 'Sign in to download your data.' }, { status: 401 });
   }
+  if (!(await rateLimit('account_export', user.id, 10, 3600))) {
+    return NextResponse.json(
+      { error: 'Too many data exports. Try again in an hour.' },
+      { status: 429, headers: { 'Cache-Control': 'no-store' } },
+    );
+  }
   const supabase = await createClient();
 
-  const [
-    profile,
-    memberships,
-    notifications,
-    prefs,
-    students,
-    planner,
-    attendance,
-    results,
-    termGrades,
-  ] = await Promise.all([
+  const [profile, memberships, notifications, prefs, students, planner] = await Promise.all([
     supabase
       .from('profiles')
       .select(
@@ -50,28 +48,42 @@ export async function GET() {
       .maybeSingle(),
     supabase
       .from('students')
-      .select('id, school_id, student_number, full_name, date_of_birth, status')
+      .select(
+        'id, school_id, student_number, full_name, email, grade_level, enrollment_date, status',
+      )
       .eq('user_id', user.id),
     supabase
       .from('planner_events')
       .select('title, description, starts_at, ends_at, all_day, timezone, category, visibility')
       .eq('created_by', user.id)
       .limit(2000),
-    supabase
-      .from('attendance_records')
-      .select('attendance_date, status, note, class_id')
-      .order('attendance_date', { ascending: false })
-      .limit(5000),
-    supabase
-      .from('assessment_results')
-      .select('assignment_id, score, status, is_late, is_published, graded_at')
-      .eq('is_published', true)
-      .limit(5000),
-    supabase
-      .from('term_grades')
-      .select('class_subject_id, term_id, percentage, letter, gpa_points, breakdown, created_at')
-      .limit(2000),
   ]);
+
+  const ownStudentIds = (students.data ?? []).map((s) => s.id);
+  const [attendance, results, termGrades] =
+    ownStudentIds.length > 0
+      ? await Promise.all([
+          supabase
+            .from('attendance_records')
+            .select('attendance_date, status, note, class_id')
+            .in('student_id', ownStudentIds)
+            .order('attendance_date', { ascending: false })
+            .limit(5000),
+          supabase
+            .from('assessment_results')
+            .select('assignment_id, score, status, is_late, is_published, graded_at')
+            .in('student_id', ownStudentIds)
+            .eq('is_published', true)
+            .limit(5000),
+          supabase
+            .from('term_grades')
+            .select(
+              'class_subject_id, term_id, percentage, letter, gpa_points, breakdown, created_at',
+            )
+            .in('student_id', ownStudentIds)
+            .limit(2000),
+        ])
+      : [{ data: [] }, { data: [] }, { data: [] }];
 
   const body = {
     exported_at: new Date().toISOString(),

@@ -1,7 +1,14 @@
+import { createHash, timingSafeEqual } from 'node:crypto';
 import { NextResponse } from 'next/server';
 import { createAdminClient } from '@/lib/supabase/admin';
 
 export const dynamic = 'force-dynamic';
+
+function matchesBearerSecret(header: string, secret: string): boolean {
+  const expected = createHash('sha256').update(`Bearer ${secret}`).digest();
+  const actual = createHash('sha256').update(header).digest();
+  return timingSafeEqual(actual, expected);
+}
 
 /**
  * Sends due planner reminders and deadline notices. Call it every few minutes from your scheduler with the
@@ -13,7 +20,7 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: 'CRON_SECRET is not configured.' }, { status: 503 });
   }
   const header = request.headers.get('authorization') ?? '';
-  if (header !== `Bearer ${secret}`) {
+  if (!matchesBearerSecret(header, secret)) {
     return NextResponse.json({ error: 'Not authorized.' }, { status: 401 });
   }
   const admin = createAdminClient();

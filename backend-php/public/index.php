@@ -16,6 +16,7 @@ header('X-Content-Type-Options: nosniff');
 
 $path = parse_url((string) ($_SERVER['REQUEST_URI'] ?? '/'), PHP_URL_PATH);
 $path = is_string($path) && $path !== '' ? $path : '/';
+$normalizedPath = $path === '/' ? '/' : rtrim($path, '/');
 $method = (string) ($_SERVER['REQUEST_METHOD'] ?? 'GET');
 
 $headers = [];
@@ -31,7 +32,7 @@ $rawBody = (string) file_get_contents('php://input', false, null, 0, App::MAX_BO
 try {
     $config = Config::load();
 } catch (ConfigException $e) {
-    if ($path === '/health') {
+    if ($normalizedPath === '/health') {
         http_response_code(200);
         echo json_encode(['status' => 'ok', 'configured' => false], JSON_THROW_ON_ERROR);
         exit;

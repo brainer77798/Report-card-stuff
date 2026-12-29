@@ -27,6 +27,8 @@ export function isPublicPath(pathname: string) {
  * This is a convenience/UX gate only: Server Components re-check with getUser() and the database enforces RLS.
  */
 export async function updateSession(request: NextRequest) {
+  const { pathname } = request.nextUrl;
+  if (pathname === '/api/health') return NextResponse.next({ request });
   if (!hasPublicEnv()) {
     return new NextResponse(
       'GradePilot is not configured: set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY (see .env.example).',
@@ -53,7 +55,6 @@ export async function updateSession(request: NextRequest) {
   // createServerClient and this call.
   const { data } = await supabase.auth.getClaims();
   const signedIn = Boolean(data?.claims?.sub);
-  const { pathname } = request.nextUrl;
 
   if (!signedIn && !isPublicPath(pathname)) {
     // API callers get a status they can act on. A redirect to the login page would be followed by fetch() and

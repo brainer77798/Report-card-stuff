@@ -23,26 +23,30 @@ export default async function MyGradesPage() {
   const ctx = await requireContext({ allow: ['student'] });
   const supabase = await createClient();
 
-  const [{ data: termGrades }, { data: results }, { data: comments }] = await Promise.all([
-    supabase
-      .from('term_grades')
-      .select(
-        'publication_id, percentage, letter, breakdown, created_at, class_subjects(subjects(name), classes(name)), academic_terms(name)',
-      )
-      .order('created_at', { ascending: false }),
-    supabase
-      .from('assessment_results')
-      .select(
-        'id, score, status, is_late, assignments(title, max_points, class_subjects(subjects(name)))',
-      )
-      .eq('is_published', true)
-      .order('graded_at', { ascending: false, nullsFirst: false }),
-    supabase
-      .from('grade_comments')
-      .select('result_id, body, created_at')
-      .eq('visible_to_student', true)
-      .order('created_at'),
-  ]);
+  const [{ data: termGrades }, { data: terms }, { data: results }, { data: comments }] =
+    await Promise.all([
+      supabase
+        .from('term_grades')
+        .select(
+          'publication_id, term_id, percentage, letter, breakdown, created_at, class_subjects(subjects(name), classes(name))',
+        )
+        .order('created_at', { ascending: false }),
+      supabase.from('academic_terms').select('id, name').eq('school_id', ctx.school!.schoolId),
+      supabase
+        .from('assessment_results')
+        .select(
+          'id, score, status, is_late, assignments(title, max_points, class_subjects(subjects(name)))',
+        )
+        .eq('is_published', true)
+        .order('graded_at', { ascending: false, nullsFirst: false }),
+      supabase
+        .from('grade_comments')
+        .select('result_id, body, created_at')
+        .eq('visible_to_student', true)
+        .order('created_at'),
+    ]);
+
+  const termNames = new Map((terms ?? []).map((t) => [t.id, t.name]));
 
   const commentsByResult = new Map<string, { body: string; created_at: string }[]>();
   for (const c of comments ?? []) {
@@ -58,8 +62,8 @@ export default async function MyGradesPage() {
       subjects: { name: string } | null;
       classes: { name: string } | null;
     } | null;
-    const term = t.academic_terms as unknown as { name: string } | null;
-    const key = `${cs?.subjects?.name}|${cs?.classes?.name}|${term?.name}`;
+    const termName = t.term_id ? (termNames.get(t.term_id) ?? null) : null;
+    const key = `${cs?.subjects?.name}|${cs?.classes?.name}|${termName}`;
     if (seen.has(key)) return false;
     seen.add(key);
     return true;
@@ -98,14 +102,14 @@ export default async function MyGradesPage() {
                 subjects: { name: string } | null;
                 classes: { name: string } | null;
               } | null;
-              const term = t.academic_terms as unknown as { name: string } | null;
+              const termName = t.term_id ? (termNames.get(t.term_id) ?? 'Term') : 'Term';
               const breakdown = (t.breakdown as unknown as CategoryResult[] | null) ?? [];
               return (
                 <Card key={`${t.publication_id}-${cs?.subjects?.name}`}>
                   <CardHeader>
                     <CardTitle className="text-base">{cs?.subjects?.name ?? 'Subject'}</CardTitle>
                     <CardDescription>
-                      {cs?.classes?.name ?? 'Class'} · {term?.name ?? 'Term'} · published{' '}
+                      {cs?.classes?.name ?? 'Class'} · {termName} · published{' '}
                       {formatDate(t.created_at, { dateStyle: 'medium' })}
                     </CardDescription>
                   </CardHeader>

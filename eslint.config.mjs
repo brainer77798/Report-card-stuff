@@ -41,5 +41,12 @@ export default defineConfig([
     '.venv/**',
     // Git worktrees made by the desktop app: each has its own copy of the project and node_modules.
     '.claude/**',
+    // Legacy vanilla JS app, email-verification CLI, old edge functions and their tests (not part of the Next.js app).
+    'js/**',
+    'verify/**',
+    'supabase/functions/**',
+    'fake-supabase.js',
+    'server.js',
+    'test_*.js',
   ]),
 ]);
