@@ -7,7 +7,7 @@ GradePilot has three parts that run on your Mac, plus one hosted service:
 | Web app             | Next.js 16 (App Router)                                             | http://localhost:3000                    | `npm run dev`              |
 | Auth backend        | PHP 8.6 in `backend-php/`: sign-up, recovery and email-change codes | http://127.0.0.1:8080                    | `npm run backend:php`      |
 | Analytics dashboard | Streamlit in `streamlit_app.py`                                     | http://localhost:8501                    | `scripts/run-dashboard.sh` |
-| Database and auth   | Supabase project `dpbwkdeluehxobczsybo` (hosted)                    | https://dpbwkdeluehxobczsybo.supabase.co | nothing to run             |
+| Database and auth   | Supabase project `vsdvdzpxuqiexockfbsm` (hosted)                    | https://vsdvdzpxuqiexockfbsm.supabase.co | nothing to run             |
 
 The web app and the dashboard both read the same Supabase project, and the PHP backend sends the sign-up codes through Resend. Running the database locally would need Docker, which this Mac does not have, so the examples below use the hosted project.
 
@@ -43,7 +43,7 @@ cp -n .env.example .env.local
 
 | Name                                   | Where the value comes from                                                                                              | Used by                          |
 | -------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- | -------------------------------- |
-| `NEXT_PUBLIC_SUPABASE_URL`             | Supabase dashboard → Project Settings → API. Example: `https://dpbwkdeluehxobczsybo.supabase.co`                        | Web app, dashboard               |
+| `NEXT_PUBLIC_SUPABASE_URL`             | Supabase dashboard → Project Settings → API. Example: `https://vsdvdzpxuqiexockfbsm.supabase.co`                        | Web app, dashboard               |
 | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | The same page. It starts with `sb_publishable_`                                                                         | Web app, dashboard               |
 | `SUPABASE_SECRET_KEY`                  | The same page, "Secret keys". It starts with `sb_secret_`. **Server only, never `NEXT_PUBLIC_`**                        | PHP backend, web app server code |
 | `NEXT_PUBLIC_SITE_URL`                 | `http://localhost:3000` for local runs                                                                                  | Web app                          |
@@ -147,7 +147,7 @@ The CLI is a dev dependency (`npx supabase`). Log in and link once:
 
 ```bash
 npx supabase login
-npx supabase link --project-ref dpbwkdeluehxobczsybo
+npx supabase link --project-ref vsdvdzpxuqiexockfbsm
 ```
 
 `login` opens a browser and waits for you to press Enter. `link` asks for the database password, which you type yourself.

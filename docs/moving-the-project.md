@@ -52,7 +52,7 @@ npx supabase login
 ```
 
 ```bash
-npx supabase link --project-ref dpbwkdeluehxobczsybo
+npx supabase link --project-ref vsdvdzpxuqiexockfbsm
 ```
 
 Run a dry run and read its output before any real push. Don't run `npx supabase functions deploy` or `npx supabase config push`.
