@@ -155,10 +155,10 @@ npx supabase link --project-ref dpbwkdeluehxobczsybo
 Before any push to the hosted project, check the plan:
 
 ```bash
-npx supabase db push --dry-run
+npx supabase db push --remote --dry-run
 ```
 
-Only run `npx supabase db push` after the dry run lists exactly the migrations you expect. The migrations are in `supabase/migrations/`.
+Only run `npx supabase db push --remote` after the dry run lists exactly the migrations you expect. The migrations are in `supabase/migrations/`.
 
 Do not run these yet:
 
@@ -189,4 +189,4 @@ Sign-up, recovery and email-change codes are sent by the PHP backend through Res
 
 - The dashboard's sign-in and data views need a real teacher or student account on the hosted project. They were not tested.
 - Sign-up, recovery and email change against a live Resend account were not tested. The local tests used a fake Supabase and a fake Resend.
-- The hosted project's migration state is not confirmed until `npx supabase db push --dry-run` runs against the linked project.
+- The hosted project's migration state is not confirmed until `npx supabase db push --remote --dry-run` runs against the linked project.

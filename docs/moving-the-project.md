@@ -58,7 +58,7 @@ npx supabase link --project-ref dpbwkdeluehxobczsybo
 Run a dry run and read its output before any real push. Don't run `npx supabase functions deploy` or `npx supabase config push`.
 
 ```bash
-npx supabase db push --dry-run
+npx supabase db push --remote --dry-run
 ```
 
 ## 5. Start the services

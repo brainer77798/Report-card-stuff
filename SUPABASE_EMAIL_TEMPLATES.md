@@ -2,10 +2,10 @@
 
 Apex Grade Studio sends two e-mails, and both carry a **link**, not a code. Nobody types a code into the app.
 
-| E-mail | Dashboard template | Subject | Body file |
-| --- | --- | --- | --- |
+| E-mail               | Dashboard template | Subject                                              | Body file                              |
+| -------------------- | ------------------ | ---------------------------------------------------- | -------------------------------------- |
 | Sign-up confirmation | **Confirm signup** | `Welcome to Apex Grade Studio: confirm your sign-up` | `supabase/templates/confirmation.html` |
-| Password reset | **Reset password** | `Reset your Apex Grade Studio password` | `supabase/templates/recovery.html` |
+| Password reset       | **Reset password** | `Reset your Apex Grade Studio password`              | `supabase/templates/recovery.html`     |
 
 The HTML is kept in the repository, so paste the file's contents into the template; do not retype it. Both files are
 also set in `supabase/config.jsonc`, which `npm run setup:cloud` pushes to the project.

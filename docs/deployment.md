@@ -23,11 +23,12 @@ Do not run `supabase/seed.sql` against this project. It contains fake developmen
 With the Supabase CLI installed and logged in:
 
 ```bash
-supabase link --project-ref <your-project-ref>
-supabase db push
+npx supabase link --project-ref <your-project-ref>
+npx supabase db push --remote --dry-run
+npx supabase db push --remote
 ```
 
-`db push` applies the migrations in `supabase/migrations` in order. It does not run the seed. Take a backup first if the project already holds data.
+Read the dry run's list before the real push. `--remote` targets the linked hosted project; without it the CLI looks for a local database. `db push` applies the migrations in `supabase/migrations` in order. It does not run the seed. Take a backup first if the project already holds data.
 
 Migrations are forward-only. To undo a change, write a new migration that reverses it.
 

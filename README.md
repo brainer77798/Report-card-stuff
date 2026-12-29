@@ -2,11 +2,11 @@
 
 Three editions that share one set of grading rules:
 
-| Edition | Run it | Accounts | Data |
-|---|---|---|---|
-| **Web app** (`index.html`, `js/`) | `npm start`, then open http://localhost:3000 | **Supabase accounts** (sign-in required) | the account's row in the Supabase project |
+| Edition                                                                             | Run it                                               | Accounts                                                     | Data                                               |
+| ----------------------------------------------------------------------------------- | ---------------------------------------------------- | ------------------------------------------------------------ | -------------------------------------------------- |
+| **Web app** (`index.html`, `js/`)                                                   | `npm start`, then open http://localhost:3000         | **Supabase accounts** (sign-in required)                     | the account's row in the Supabase project          |
 | **Streamlit edition** (`streamlit_app.py`, `app_backend.py`, `supabase_backend.py`) | `streamlit run streamlit_app.py` (or the hosted app) | the same Supabase accounts and e-mailed links as the web app | the Supabase project (one private row per account) |
-| **Command-line tool** (`grade_generator.py`) | `python grade_generator.py` | none | prints to the terminal |
+| **Command-line tool** (`grade_generator.py`)                                        | `python grade_generator.py`                          | none                                                         | prints to the terminal                             |
 
 All three compute the same percentages, GPAs, grades, statuses, remarks, rankings and verification codes. The
 automated tests compare the JavaScript and Python engines number by number.
@@ -66,12 +66,12 @@ key are set in `js/supabase-config.js`, the app says accounts are not set up and
 - **Scales:** Standard (A+ to F), US (4.0 GPA), CBSE (A1 to E2) and UK (1st to Fail), each with its GPA and tiers.
 - **Subject percentage** = obtained / maximum x 100. Overall percentage = total obtained / total maximum (unweighted).
   The weighted GPA weights each subject by its credits.
-- **Pass:** a subject passes at 40% or more. A report is *PASSED WITH DISTINCTION* at 75% overall with no failed
-  subject; *COMPARTMENT / CONDITIONAL PASS* with one failed subject; *FAILED* otherwise.
+- **Pass:** a subject passes at 40% or more. A report is _PASSED WITH DISTINCTION_ at 75% overall with no failed
+  subject; _COMPARTMENT / CONDITIONAL PASS_ with one failed subject; _FAILED_ otherwise.
 - **Input checks:** marks cannot be negative or above the maximum, the maximum must be above 0, subject names must be
   unique in the CLI, and a blank mark means "not entered" (the report says so instead of inventing a number).
 - **Rounding:** half up (2.675 becomes 2.68) in all three editions. Python's default rounding is not used.
-- **Students with no subjects** are listed as *NO SUBJECTS*. They are left out of the class average, the pass rate and
+- **Students with no subjects** are listed as _NO SUBJECTS_. They are left out of the class average, the pass rate and
   the ranking, and they are not counted as failures.
 - **Ranking:** competition ranking (1, 2, 2, 4). Percentile = share of the graded class scoring at or below the student.
 - **Strongest / weakest subject:** the Challenge diagnostics name the highest and lowest subjects, with the deficit

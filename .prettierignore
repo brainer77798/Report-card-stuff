@@ -7,3 +7,19 @@ playwright-report
 test-results
 coverage
 .venv
+.pytest_cache
+# Legacy vanilla app, email-verification CLI, old edge functions and their scripts. The ESLint config ignores the same
+# code folders. Email templates are HTML that prettier would reflow, and the two other-project manifests are not ours.
+js
+verify
+css
+index.html
+server.js
+fake-supabase.js
+test_*.js
+supabase/functions
+supabase/templates
+scripts/setup-cloud.js
+scripts/sync-email-lists.js
+scripts/vendor-supabase.js
+*.other-project.json

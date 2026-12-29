@@ -8,13 +8,13 @@ Nothing secret is needed on Streamlit Cloud.
 
 On https://share.streamlit.io choose **Create app → Deploy a public app from GitHub**, then enter:
 
-| Field | Value |
-|---|---|
-| Repository | `brainer77798/student-report-card-generator` |
-| Branch | `main` |
-| Main file path | `streamlit_app.py` |
+| Field                              | Value                                                     |
+| ---------------------------------- | --------------------------------------------------------- |
+| Repository                         | `brainer77798/student-report-card-generator`              |
+| Branch                             | `main`                                                    |
+| Main file path                     | `streamlit_app.py`                                        |
 | Python version (Advanced settings) | `3.12` (the newest version Streamlit offers is also fine) |
-| Secrets | leave empty (see section 3) |
+| Secrets                            | leave empty (see section 3)                               |
 
 Streamlit installs `requirements.txt` by itself. It lists `streamlit`, `pandas`, `plotly` and `requests`, with upper
 limits so that a future major release cannot change the app unannounced.
@@ -31,7 +31,7 @@ The hosted app uses the Supabase project `gpzwbeeadxxnuanbcvav`. Before the firs
    address of this app once Streamlit gives it to you (for example `https://apex-grade-studio.streamlit.app`):
    **Authentication → URL Configuration → Site URL** (SUPABASE_SETUP.md, step 5). Run `npm run setup:cloud` with
    `APEX_SITE_URL` set to the same address, or change both by hand.
-3. **The e-mail templates.** The *Confirm signup* and *Reset password* templates must contain `{{ .TokenHash }}` in
+3. **The e-mail templates.** The _Confirm signup_ and _Reset password_ templates must contain `{{ .TokenHash }}` in
    their links. The HTML is `supabase/templates/confirmation.html` and `supabase/templates/recovery.html`; see
    `SUPABASE_EMAIL_TEMPLATES.md`. A template without the link does nothing when clicked.
 4. **Email settings.** Email confirmation on, one-hour expiry, and custom SMTP through Resend (see `SUPABASE_SETUP.md`).
@@ -56,10 +56,10 @@ servers instead.
 1. Open the app's address. The sign-in screen has no demo login and no demo text.
 2. **Create Account** with your own e-mail address and a password of 8 or more characters with a letter and a number.
    The page says a confirmation link was sent.
-3. Open the e-mail *"Welcome to Apex Grade Studio: confirm your sign-up"* (check spam) and click its button. The app
+3. Open the e-mail _"Welcome to Apex Grade Studio: confirm your sign-up"_ (check spam) and click its button. The app
    opens signed in, and your workspace opens blank.
 4. Open **Class Gradebook**, add a student, and reload the page. Sign in again, and the student is still there.
-5. **Forgot Password** with the same address, then open the e-mail *"Reset your Apex Grade Studio password"* and click
+5. **Forgot Password** with the same address, then open the e-mail _"Reset your Apex Grade Studio password"_ and click
    its button. Choose a new password, then sign in with it.
 
 ## 5. Updating the hosted app
@@ -69,8 +69,8 @@ take effect without a redeploy.
 
 ## 6. Limits to know about
 
-* A browser refresh signs the person out, because the Streamlit edition does not keep a cookie. They sign in again.
-* The Streamlit edition still stores each account's workspace as one row. The school, administrator and teacher model
+- A browser refresh signs the person out, because the Streamlit edition does not keep a cookie. They sign in again.
+- The Streamlit edition still stores each account's workspace as one row. The school, administrator and teacher model
   in `supabase/migrations/20261204000000_schools.sql` is not connected to the Streamlit screens yet.
-* Locally this app was tested on Python 3.9 with Streamlit 1.50; Streamlit Cloud's newer Python version has not been
+- Locally this app was tested on Python 3.9 with Streamlit 1.50; Streamlit Cloud's newer Python version has not been
   tried from here.

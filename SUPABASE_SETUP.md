@@ -38,7 +38,7 @@ a Resend account, one settings file, and one command.
 1. **Node.js 20 or newer** (`node --version`).
 2. **Your Supabase project** (already created: project ref `gpzwbeeadxxnuanbcvav`).
 3. **Your Supabase database password** (chosen when the project was created; if you forgot it, reset it in the
-   Supabase dashboard under *Project Settings → Database*). The setup asks for it when it creates the tables.
+   Supabase dashboard under _Project Settings → Database_). The setup asks for it when it creates the tables.
 4. **A domain you own** (for example `apex.edu`). Resend only delivers e-mail to other people from a domain you have
    verified. Without that, e-mail reaches only the address of your Resend account.
 5. **The address of the Streamlit app**, once it is live (for example `https://apex-grade-studio.streamlit.app`).
@@ -50,7 +50,7 @@ a Resend account, one settings file, and one command.
 2. **Domains → Add Domain**, enter your domain, and add the DNS records Resend shows at your domain's DNS host
    (the DNS panel where you bought the domain). Wait until Resend shows the domain as **Verified** (this can take
    a few minutes to a few hours).
-3. **API Keys → Create API Key**, choose *Sending access*, and copy the key. It starts with `re_`. You see it once.
+3. **API Keys → Create API Key**, choose _Sending access_, and copy the key. It starts with `re_`. You see it once.
 
 ### Step 2: create the settings file
 
@@ -62,8 +62,8 @@ APEX_SENDER_EMAIL=no-reply@yourdomain.edu
 APEX_SITE_URL=https://apex-grade-studio.streamlit.app
 ```
 
-* `APEX_SENDER_EMAIL` must be an address on the domain you verified in Step 1.
-* `APEX_SITE_URL` is the address the e-mail buttons open. Use the **Streamlit app's** address once it is live (the
+- `APEX_SENDER_EMAIL` must be an address on the domain you verified in Step 1.
+- `APEX_SITE_URL` is the address the e-mail buttons open. Use the **Streamlit app's** address once it is live (the
   same address you give your users). While testing on your computer, use `http://localhost:3000`.
   It must start with `https://` (http is accepted only for localhost). The setup also sets it on the hosting
   provider (step 9).
@@ -77,14 +77,14 @@ npm run setup:cloud
 
 The command runs these steps in order and stops at the first one that fails:
 
-| Step | What it does | What you may be asked |
-|---|---|---|
-| 1. Log in | Opens your browser to sign in to Supabase. | Approve the login in the browser. |
-| 2. Link | Connects this folder to project `gpzwbeeadxxnuanbcvav`. | none |
-| 3. Tables and rules | Creates the `schools`, `memberships`, `subjects`, `grades`, `topics`, `schedules`, `workspaces` and `student_logins` tables, with the security rules. | Your database password. |
-| 4. E-mail links | Turns on confirmation by e-mailed link, sets the links to expire after one hour, sends mail through Resend, and installs the two e-mails. The CLI shows you the changes first. | Confirm the changes. |
-| 5. Account deletion and student logins | Deploys the `delete-account` and `student-logins` functions (teachers create, reset and remove student IDs with the second one). | none |
-| 6. Allowed address | Records `APEX_SITE_URL` as the Site URL and as the allowed website. | none |
+| Step                                   | What it does                                                                                                                                                                   | What you may be asked             |
+| -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------- |
+| 1. Log in                              | Opens your browser to sign in to Supabase.                                                                                                                                     | Approve the login in the browser. |
+| 2. Link                                | Connects this folder to project `gpzwbeeadxxnuanbcvav`.                                                                                                                        | none                              |
+| 3. Tables and rules                    | Creates the `schools`, `memberships`, `subjects`, `grades`, `topics`, `schedules`, `workspaces` and `student_logins` tables, with the security rules.                          | Your database password.           |
+| 4. E-mail links                        | Turns on confirmation by e-mailed link, sets the links to expire after one hour, sends mail through Resend, and installs the two e-mails. The CLI shows you the changes first. | Confirm the changes.              |
+| 5. Account deletion and student logins | Deploys the `delete-account` and `student-logins` functions (teachers create, reset and remove student IDs with the second one).                                               | none                              |
+| 6. Allowed address                     | Records `APEX_SITE_URL` as the Site URL and as the allowed website.                                                                                                            | none                              |
 
 Preview without changing anything: `npm run setup:cloud -- --dry-run`.
 
@@ -96,29 +96,29 @@ run again safely.
 1. Open the app (the Streamlit app once it is live; locally, `npm start` and http://localhost:3000).
 2. Click **Create Account**, enter your name and **your own e-mail address**, and choose a password. The page says a
    confirmation link was sent.
-3. Open your inbox. The e-mail *"Welcome to Apex Grade Studio: confirm your sign-up"* arrives within about a minute.
+3. Open your inbox. The e-mail _"Welcome to Apex Grade Studio: confirm your sign-up"_ arrives within about a minute.
    Check the spam folder too. Click its button. The app opens signed in, and your workspace is saved in the cloud.
 4. Test the reset: sign out, click **Forgot Password?**, enter the same address and press **Send Reset Link**. Open the
-   e-mail *"Reset your Apex Grade Studio password"* and click its button. Choose a new password.
+   e-mail _"Reset your Apex Grade Studio password"_ and click its button. Choose a new password.
 
 ### If no e-mail arrives
 
-| What you see | What it means | What to do |
-|---|---|---|
-| Nothing in the inbox or spam, after 5 minutes | Resend did not send it. | Resend dashboard → **Emails**: look for the message and its status. A "failed" status shows the reason. |
-| Resend says the sender is not allowed | The sender address is not on a verified domain. | Use an address on the domain verified in Step 1, set `APEX_SENDER_EMAIL` in `supabase/.env`, run `npm run setup:cloud` again. |
-| "Too many requests. Please wait …" | The 60-second wait between e-mails, or the hourly limit. | Wait, then request again. |
-| "This link is invalid, has expired, or has already been used" | Links last one hour and work once. | Use **Send a new link** (or request a reset again); the previous link stops working. |
-| The button opens the app but not signed in, and the page says the link expired | The link was opened after an hour, or a second time. | Request a new e-mail. |
-| Supabase says "Error sending confirmation mail" | The SMTP settings were not accepted. | Run `npm run setup:cloud` again and read the message from step 4. |
+| What you see                                                                   | What it means                                            | What to do                                                                                                                    |
+| ------------------------------------------------------------------------------ | -------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| Nothing in the inbox or spam, after 5 minutes                                  | Resend did not send it.                                  | Resend dashboard → **Emails**: look for the message and its status. A "failed" status shows the reason.                       |
+| Resend says the sender is not allowed                                          | The sender address is not on a verified domain.          | Use an address on the domain verified in Step 1, set `APEX_SENDER_EMAIL` in `supabase/.env`, run `npm run setup:cloud` again. |
+| "Too many requests. Please wait …"                                             | The 60-second wait between e-mails, or the hourly limit. | Wait, then request again.                                                                                                     |
+| "This link is invalid, has expired, or has already been used"                  | Links last one hour and work once.                       | Use **Send a new link** (or request a reset again); the previous link stops working.                                          |
+| The button opens the app but not signed in, and the page says the link expired | The link was opened after an hour, or a second time.     | Request a new e-mail.                                                                                                         |
+| Supabase says "Error sending confirmation mail"                                | The SMTP settings were not accepted.                     | Run `npm run setup:cloud` again and read the message from step 4.                                                             |
 
 Supabase keeps a log of every authentication request: **Supabase Dashboard → Authentication → Logs**.
 
 ### Keep your keys safe
 
-* The setup never needs Supabase's **secret** key. Do not put it in any file.
-* Please rotate (replace) the secret key that was pasted into a chat earlier: *Project Settings → API Keys*.
-* `supabase/.env` holds the Resend key. It is git-ignored. Do not paste it into chats, screenshots or issues.
+- The setup never needs Supabase's **secret** key. Do not put it in any file.
+- Please rotate (replace) the secret key that was pasted into a chat earlier: _Project Settings → API Keys_.
+- `supabase/.env` holds the Resend key. It is git-ignored. Do not paste it into chats, screenshots or issues.
 
 ---
 
@@ -179,7 +179,7 @@ Open `js/supabase-config.js` and fill in the two values:
 ```js
 window.APEX_SUPABASE_CONFIG = {
   url: 'https://abcdefghijklmnop.supabase.co',
-  publishableKey: 'sb_publishable_xxxxxxxxxxxxxxxx'
+  publishableKey: 'sb_publishable_xxxxxxxxxxxxxxxx',
 };
 ```
 
@@ -219,21 +219,21 @@ does not let you edit the e-mail templates until custom SMTP is on.
 
 1. https://resend.com → **Domains** → add your domain (for example `apex.edu`) and add the DNS records it shows.
    Wait until the domain says **Verified**.
-2. **API Keys** → **Create API Key**. Give it *Sending access* only. Copy the key (it starts with `re_`).
+2. **API Keys** → **Create API Key**. Give it _Sending access_ only. Copy the key (it starts with `re_`).
 
 **In Supabase**
 
 1. **Authentication → Emails → SMTP Settings** → turn on **Enable Custom SMTP**.
 2. Fill in:
 
-| Field | Value |
-|---|---|
+| Field        | Value                                                               |
+| ------------ | ------------------------------------------------------------------- |
 | Sender email | an address on your verified domain, for example `no-reply@apex.edu` |
-| Sender name | `Apex Grade Studio` |
-| Host | `smtp.resend.com` |
-| Port | `465` (SSL) or `587` (STARTTLS) |
-| Username | `resend` |
-| Password | the Resend API key (`re_…`) from above |
+| Sender name  | `Apex Grade Studio`                                                 |
+| Host         | `smtp.resend.com`                                                   |
+| Port         | `465` (SSL) or `587` (STARTTLS)                                     |
+| Username     | `resend`                                                            |
+| Password     | the Resend API key (`re_…`) from above                              |
 
 3. Save. Supabase then sends every account e-mail through Resend.
 4. **Authentication → Rate Limits**: check the e-mail rate limits. The defaults protect you from e-mail spam; the apps
@@ -244,11 +244,11 @@ does not let you edit the e-mail templates until custom SMTP is on.
 Do this with a real inbox you own:
 
 1. Create a test account in the app (**Create Account**). The page says a confirmation link was sent.
-2. Open the e-mail *"Welcome to Apex Grade Studio: confirm your sign-up"* and click its button. The app opens signed in,
+2. Open the e-mail _"Welcome to Apex Grade Studio: confirm your sign-up"_ and click its button. The app opens signed in,
    with a blank workspace.
 3. Sign out. Click **Forgot Password?**, enter the test address and press **Send Reset Link**. The message on screen is
    the same whatever address you type (that is deliberate).
-4. Open the e-mail *"Reset your Apex Grade Studio password"* and click its button. The **Choose a new password** step
+4. Open the e-mail _"Reset your Apex Grade Studio password"_ and click its button. The **Choose a new password** step
    opens.
 5. Set a new password (8+ characters, a letter and a number). You are returned to sign-in. Sign in with the new password.
 6. Click the same button a second time, or wait more than an hour and click it: the app says the link is invalid, has
