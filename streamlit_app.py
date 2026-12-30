@@ -19,7 +19,14 @@ import pandas as pd
 import streamlit as st
 
 from gradepilot_dashboard import data
-from gradepilot_dashboard.config import KEY_NAME, URL_NAME, Config, ConfigError, load_config
+from gradepilot_dashboard.config import (
+    PUBLIC_NAMES,
+    Config,
+    ConfigError,
+    load_config,
+    public_settings_from_env_file,
+    site_url,
+)
 from gradepilot_dashboard.shaping import (
     GRADE_BANDS,
     assignment_table,
@@ -38,11 +45,18 @@ ATTENDANCE_WEEKS = 12
 
 
 def _settings() -> dict[str, str]:
-    """Streamlit secrets take precedence over environment variables. load_config reports anything missing."""
-    values = {name: os.environ[name] for name in (URL_NAME, KEY_NAME) if name in os.environ}
+    """Secrets override environment variables, which override .env.local. Only the two public names are read.
+
+    Streamlit does not read .env.local by itself. Reading it here lets a plain `streamlit run` work in a copy of the
+    project that has a filled-in .env.local, the same file the web app uses.
+    """
+    values = public_settings_from_env_file()
+    for name in PUBLIC_NAMES:
+        if os.environ.get(name, "").strip():
+            values[name] = os.environ[name]
     try:
-        for name in (URL_NAME, KEY_NAME):
-            if name in st.secrets:
+        for name in PUBLIC_NAMES:
+            if name in st.secrets and str(st.secrets[name]).strip():
                 values[name] = str(st.secrets[name])
     except Exception:  # Streamlit raises when no secrets file exists, which is a normal local setup
         pass
@@ -56,6 +70,14 @@ def _load(description: str, loader: Callable[..., list[dict[str, Any]]], *args: 
     except Exception:
         st.error(f"Could not load {description}. Sign out and sign in again, then retry.")
         return []
+
+
+def _account_links(site: str) -> None:
+    """Create-account and forgot-password live in the web app, which runs the email-code flows."""
+    st.caption("New here, or forgot your password? Accounts are created and recovered in the GradePilot web app.")
+    left, right = st.columns(2)
+    left.link_button("Create an account", f"{site}/signup")
+    right.link_button("Forgot password?", f"{site}/forgot-password")
 
 
 def _sign_in_form(config: Config) -> None:
@@ -187,14 +209,16 @@ def _student_view(client: Any, school_id: str) -> None:
 
 def main() -> None:
     st.title("GradePilot dashboard")
+    settings = _settings()
     try:
-        config = load_config(_settings())
+        config = load_config(settings)
     except ConfigError as exc:
         st.error(str(exc))
         st.stop()
 
     if "session" not in st.session_state:
         _sign_in_form(config)
+        _account_links(site_url(settings))
         st.stop()
 
     client = st.session_state["client"]
